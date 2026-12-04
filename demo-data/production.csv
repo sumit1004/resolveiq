@@ -1,0 +1,4 @@
+record_id,part_number,batch_number,production_date,shift,line_id,machine_id,tool_id,operator_code,notes
+PROD-204-01,MB-204,B-204,2026-12-02,B,LINE-2,M-08,TOOL-44,OP-17,"Synthetic record; tool change logged during shift; investigate timing, do not infer cause."
+PROD-204-02,MB-204,B-204,2026-12-02,B,LINE-2,M-08,TOOL-44,OP-21,Synthetic record; second operator on same line.
+PROD-198-01,MB-204,B-198,2026-11-18,A,LINE-1,M-03,TOOL-31,OP-08,Separate historical batch; possible comparison only.

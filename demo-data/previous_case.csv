@@ -1,0 +1,2 @@
+case_ref,part_number,batch_number,defect,observed_value_mm,status,notes
+HIST-198,MB-204,B-198,Hole diameter above tolerance,10.18,closed,"Synthetic historical case; similarity candidate, not proof of same cause."
