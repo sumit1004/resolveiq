@@ -51,6 +51,7 @@ export function Dashboard() {
   const kpis = [
     { label: 'Total Complaints', value: summary?.totals?.totalComplaints ?? '—' },
     { label: 'Open Cases', value: summary?.totals?.openCases ?? '—' },
+    { label: 'Pending Approvals', value: summary?.totals?.pendingApprovals ?? '—' },
     { label: 'Active Investigations', value: summary?.totals?.activeInvestigations ?? '—' },
     { label: 'Waiting for Evidence', value: summary?.totals?.waitingForEvidence ?? '—' },
     { label: 'Evidence Failures', value: summary?.totals?.evidenceFailures ?? '—' },
@@ -90,8 +91,7 @@ export function Dashboard() {
     >
       {summaryUnavailable && !loading && (
         <div className="alert alert--info" style={{ marginBottom: '20px' }}>
-          Dashboard metrics API (<code>/api/dashboard/summary</code>) is not yet enabled in this
-          phase. Displaying live system health and awaiting case endpoints.
+          Dashboard metrics summary is temporarily unavailable. Displaying live system health.
         </div>
       )}
 

@@ -20,6 +20,8 @@ const STATUS_OPTIONS = [
   { value: 'waiting_for_evidence', label: 'Waiting for Evidence' },
   { value: 'pending_approval', label: 'Pending Approval' },
   { value: 'action_in_progress', label: 'Action in Progress' },
+  { value: 'verification', label: 'Verification' },
+  { value: 'ready_for_closure', label: 'Ready for Closure' },
   { value: 'report_review', label: 'Report Review' },
   { value: 'closed', label: 'Closed' }
 ];
@@ -94,6 +96,52 @@ export function Complaints() {
     setSearchParams(next);
   };
 
+  const resetFilters = () => {
+    setSearch('');
+    setStatus('');
+    setSeverity('');
+    setFromDate('');
+    setToDate('');
+    setPage(1);
+    setSearchParams({});
+  };
+
+  const exportVisibleCsv = () => {
+    const safeCell = (val) => {
+      const str = String(val ?? '');
+      const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
+    const headers = ['Case Number', 'Customer', 'Supplier', 'Part Number', 'Batch Number', 'Severity', 'Status', 'Owner', 'Created At'];
+    const lines = [
+      headers.join(','),
+      ...cases.map((row) =>
+        [
+          row.case_number,
+          row.customer_name,
+          row.supplier_name,
+          row.part_number,
+          row.batch_number,
+          row.severity,
+          row.status,
+          row.assigned_to_name || 'Unassigned',
+          row.created_at
+        ]
+          .map(safeCell)
+          .join(',')
+      )
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `resolveiq-complaints-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const hasActiveFilters = Boolean(search.trim() || status || severity || fromDate || toDate);
+
   const columns = [
     { key: 'case_number', header: 'Case #' },
     { key: 'customer_name', header: 'Customer' },
@@ -113,23 +161,30 @@ export function Complaints() {
       subtitle="Track incoming customer complaints, batch defects, and investigation status."
       breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Complaints' }]}
       actions={
-        hasPermission('cases.create') && (
-          <Link to="/complaints/new" className="btn btn-primary">
-            <Plus size={15} />
-            <span>Create Complaint</span>
-          </Link>
-        )
+        <>
+          <Button variant="secondary" onClick={exportVisibleCsv} disabled={loading || cases.length === 0}>
+            Export CSV
+          </Button>
+          {hasPermission('cases.create') && (
+            <Link to="/complaints/new" className="btn btn-primary">
+              <Plus size={15} />
+              <span>Create Complaint</span>
+            </Link>
+          )}
+        </>
       }
     >
       <form className="filter-bar" onSubmit={applyFilters}>
         <Input
           name="search"
+          aria-label="Search complaints"
           placeholder="Search case, part, batch..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <Select
           name="status"
+          aria-label="Filter by status"
           options={STATUS_OPTIONS}
           value={status}
           onChange={(e) => {
@@ -139,6 +194,7 @@ export function Complaints() {
         />
         <Select
           name="severity"
+          aria-label="Filter by severity"
           options={SEVERITY_OPTIONS}
           value={severity}
           onChange={(e) => {
@@ -163,6 +219,11 @@ export function Complaints() {
         <Button type="submit" variant="secondary">
           Apply Filters
         </Button>
+        {hasActiveFilters && (
+          <Button type="button" variant="ghost" onClick={resetFilters}>
+            Reset
+          </Button>
+        )}
       </form>
 
       <DataTable

@@ -1,0 +1,16 @@
+# ResolveIQ — Phase 4C Product Gap Audit
+
+> **Honesty Note:** Because 0 external pilot customers have been onboarded yet (Phase 4B), this audit is grounded in **direct inspection of the implemented ResolveIQ codebase** (`frontend/src/pages/*`, `frontend/src/styles/*`, `backend/src/*`), not fabricated customer quotes.
+
+## Evaluation Across Core Product Areas
+
+| Area | User Problem / Gap Identified | Evidence (Code / Architecture) | Impact | Priority | Proposed Solution | Complexity | Risks |
+|---|---|---|---|---|---|---|---|
+| **Case Dashboard** | `Pending Approvals` count is computed by backend (`dashboardService.js`) but omitted from `Dashboard.jsx` KPI cards; stale Phase 1 message on API error. | `Dashboard.jsx` lines 51–60, 91–96; `dashboardService.js` line 86 | Medium | **P1** | Add `Pending Approvals` KPI card and update error message accurately. | Low | None |
+| **Search & Filtering** | `Complaints.jsx` `STATUS_OPTIONS` omits `verification` and `ready_for_closure`; no quick "Reset Filters" or CSV export for filtered cases. | `Complaints.jsx` lines 14–25; `caseStatus.js` lines 9–10 | High | **P1** | Add missing status options, Reset Filters button, and authorized CSV export of visible case rows. | Low | CSV formula injection (mitigate by escaping leading `=,+,-,@`) |
+| **8D Report Export** | 8D report can be viewed/printed in browser, but SMEs often need OEM-specific Excel/PDF 8D templates. | `Reports.jsx`, `compliance8dService.js` | High | **P1** | Keep print/JSON clean now; add configurable OEM template export in post-pilot iteration. | Medium | Template maintenance |
+| **Scanned PDF Evidence** | Image-only scanned PDFs without embedded text are flagged `requires_manual_review` instead of OCR extraction. | `pdfParser.js`, `extractionService.js` | High | **P2** | Keep deterministic `requires_manual_review` flag; evaluate OCR only after pilot volume justifies it. | Medium | OCR cost & latency |
+| **Notifications** | In-app notifications rely on `case_activities` and dashboard status; no proactive email/WhatsApp due-date alerts. | `activityService.js` | Medium | **P2** | Keep in-app activity/status clarity; email/SMS remains optional/out-of-scope for Phase 4C. | Medium | Notification fatigue |
+| **Accessibility & Mobile** | Core `:focus-visible`, `.skip-link`, `.sr-only`, and standard CSS responsive layout exist; some dense tables require horizontal scroll on small viewports. | `global.css` lines 57–87; `DataTable.jsx` | Medium | **P2** | Preserve `focus-visible` & keyboard nav; ensure `.table-responsive` wrappers and clear empty/loading states. | Low | Regression on desktop grid |
+| **User Onboarding** | No interactive first-run walkthrough inside app; relies on `DEMO_RUNBOOK.md` / `PILOT_ONBOARDING_CHECKLIST.md`. | `App.jsx`, `Dashboard.jsx` | Low | **P3** | Handle onboarding via 30-min live pilot walkthrough before building in-app tours. | Low | Low ROI pre-PMF |
+| **Case Intake, RCA, CAPA, Approval, Execution, Closure** | Full 11-stage governance workflow is implemented with clear AI vs. human separation, version history, and closure gates. | `phase3-workflow.test.js`, `CaseDetails.jsx`, `RootCause.jsx`, `CorrectiveActions.jsx`, `Approvals.jsx` | — | **Verified** | Maintain existing invariants; refine only from real pilot feedback. | — | — |
