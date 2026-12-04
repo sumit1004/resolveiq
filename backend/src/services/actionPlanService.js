@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import defaultPool from '../config/database.js';
 import { CASE_STATUSES } from '../config/caseStatus.js';
 import { AppError } from '../utils/apiResponse.js';
+import { isActionOverdue } from './actionExecutionService.js';
 import defaultActivityService from './activityService.js';
 import defaultCaseService from './caseService.js';
 import defaultRcaService from './rcaService.js';
@@ -141,6 +142,13 @@ export function createActionPlanService(
         assignedUserId: row.assigned_user_id,
         suggestedDurationDays: row.suggested_duration_days !== null ? Number(row.suggested_duration_days) : null,
         targetDate: row.target_date,
+        isOverdue: isActionOverdue(row),
+        latestProgressNote: row.latest_progress_note || null,
+        latestProgressCategory: row.latest_progress_category || null,
+        selfReportedProgressPct:
+          row.self_reported_progress_pct !== null && row.self_reported_progress_pct !== undefined
+            ? Number(row.self_reported_progress_pct)
+            : null,
         completionCriteria: row.completion_criteria,
         requiredEvidence: row.required_evidence,
         status: row.status,

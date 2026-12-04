@@ -134,6 +134,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/reports/:caseId"
+          element={
+            <ProtectedRoute requiredPermission="reports.view">
+              <Reports />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/agent-activity"
           element={
             <ProtectedRoute requiredPermission="cases.view">

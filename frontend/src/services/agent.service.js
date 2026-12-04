@@ -146,3 +146,74 @@ export function getActionPlanApprovalHistoryRequest(caseId, planId) {
 export function listCasePendingApprovalsRequest(caseId) {
   return apiRequest(`/cases/${caseId}/pending-approvals`);
 }
+
+export function assignActionRequest(caseId, actionId, { assigned_user_id, target_date, instructions }) {
+  return apiRequest(`/cases/${caseId}/actions/${actionId}/assign`, {
+    method: 'POST',
+    body: JSON.stringify({ assigned_user_id, target_date, instructions })
+  });
+}
+
+export function startActionRequest(caseId, actionId) {
+  return apiRequest(`/cases/${caseId}/actions/${actionId}/start`, {
+    method: 'POST',
+    body: JSON.stringify({})
+  });
+}
+
+export function addActionProgressRequest(caseId, actionId, { category, update_text, self_reported_pct }) {
+  return apiRequest(`/cases/${caseId}/actions/${actionId}/progress`, {
+    method: 'POST',
+    body: JSON.stringify({ category, update_text, self_reported_pct })
+  });
+}
+
+export function uploadActionCompletionEvidenceRequest(caseId, actionId, { file, description }) {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('description', description);
+  return apiRequest(`/cases/${caseId}/actions/${actionId}/completion-evidence`, {
+    method: 'POST',
+    body: form
+  });
+}
+
+export function submitActionForVerificationRequest(caseId, actionId, { notes } = {}) {
+  return apiRequest(`/cases/${caseId}/actions/${actionId}/submit-verification`, {
+    method: 'POST',
+    body: JSON.stringify({ notes })
+  });
+}
+
+export function verifyActionRequest(caseId, actionId, { result, verification_notes, missing_information = [] }) {
+  return apiRequest(`/cases/${caseId}/actions/${actionId}/verification`, {
+    method: 'POST',
+    body: JSON.stringify({ result, verification_notes, missing_information })
+  });
+}
+
+export function getActionExecutionDetailsRequest(caseId, actionId) {
+  return apiRequest(`/cases/${caseId}/actions/${actionId}/execution`);
+}
+
+export function getCaseComplianceRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/compliance`);
+}
+
+export function getCaseEightDReportRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/8d-report`);
+}
+
+export function prepareCaseEightDReportRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/8d-report/prepare`, {
+    method: 'POST',
+    body: JSON.stringify({})
+  });
+}
+
+export function closeCaseRequest(caseId, { closure_justification }) {
+  return apiRequest(`/cases/${caseId}/close`, {
+    method: 'POST',
+    body: JSON.stringify({ closure_justification })
+  });
+}

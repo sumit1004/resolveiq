@@ -10,6 +10,14 @@ import { requireCsrf } from '../middleware/csrf.js';
 import { handleEvidenceUpload as defaultUploadMiddleware } from '../middleware/upload.js';
 import { validateRequest } from '../middleware/validate.js';
 import {
+  assignActionBodySchema,
+  closeCaseBodySchema,
+  completionEvidenceBodySchema,
+  progressUpdateBodySchema,
+  submitVerificationBodySchema,
+  verifyActionBodySchema
+} from '../agents/schemas/executionSchemas.js';
+import {
   actionReviewBodySchema,
   caseActionParamSchema
 } from '../agents/schemas/actionApprovalSchemas.js';
@@ -262,6 +270,93 @@ export function createCaseRoutes({
     requirePermission(PERMISSIONS.ACTIONS_VIEW),
     validateRequest({ params: caseIdParamSchema }),
     caseController.listCasePendingApprovals
+  );
+
+  router.post(
+    '/:id/actions/:actionId/assign',
+    requireCsrf,
+    requirePermission(PERMISSIONS.ACTIONS_ASSIGN),
+    validateRequest({ params: caseActionParamSchema, body: assignActionBodySchema }),
+    caseController.assignCorrectiveAction
+  );
+
+  router.post(
+    '/:id/actions/:actionId/start',
+    requireCsrf,
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: caseActionParamSchema }),
+    caseController.startCorrectiveAction
+  );
+
+  router.post(
+    '/:id/actions/:actionId/progress',
+    requireCsrf,
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: caseActionParamSchema, body: progressUpdateBodySchema }),
+    caseController.addActionProgressUpdate
+  );
+
+  router.post(
+    '/:id/actions/:actionId/completion-evidence',
+    requireCsrf,
+    requirePermission(PERMISSIONS.EVIDENCE_UPLOAD),
+    validateRequest({ params: caseActionParamSchema }),
+    uploadMiddleware,
+    validateRequest({ body: completionEvidenceBodySchema }),
+    caseController.uploadActionCompletionEvidence
+  );
+
+  router.post(
+    '/:id/actions/:actionId/submit-verification',
+    requireCsrf,
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: caseActionParamSchema, body: submitVerificationBodySchema }),
+    caseController.submitActionForVerification
+  );
+
+  router.post(
+    '/:id/actions/:actionId/verification',
+    requireCsrf,
+    requirePermission(PERMISSIONS.ACTIONS_VERIFY),
+    validateRequest({ params: caseActionParamSchema, body: verifyActionBodySchema }),
+    caseController.verifyCorrectiveAction
+  );
+
+  router.get(
+    '/:id/actions/:actionId/execution',
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: caseActionParamSchema }),
+    caseController.getActionExecutionDetails
+  );
+
+  router.get(
+    '/:id/compliance',
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.getCaseCompliance
+  );
+
+  router.get(
+    '/:id/8d-report',
+    requirePermission(PERMISSIONS.REPORTS_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.getCaseEightDReport
+  );
+
+  router.post(
+    '/:id/8d-report/prepare',
+    requireCsrf,
+    requirePermission(PERMISSIONS.REPORTS_GENERATE),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.prepareCaseEightDReport
+  );
+
+  router.post(
+    '/:id/close',
+    requireCsrf,
+    requirePermission(PERMISSIONS.CASES_CLOSE),
+    validateRequest({ params: caseIdParamSchema, body: closeCaseBodySchema }),
+    caseController.closeComplaintCase
   );
 
   router.post(

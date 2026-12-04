@@ -79,6 +79,7 @@ npm install
 - [Phase 3B Completion Report](docs/phase-3b-completion-report.md)
 - [Phase 3C Completion Report](docs/phase-3c-completion-report.md)
 - [Phase 3D Completion Report](docs/phase-3d-completion-report.md)
+- [Phase 3E Completion Report](docs/phase-3e-completion-report.md)
 
 ## Demo Execution (Synthetic MB-204 Workflow)
 
@@ -92,3 +93,4 @@ npm install
 8. Click **Validate Causes** to run independent Occurrence vs Escape validation & confidence calibration, then use **Mark Human Verified** / **Mark Human Rejected** (with mandatory justification) as Quality Manager.
 9. Open **Action Planner** (`/actions/:caseId`) and click **Generate Draft Plan** to produce evidence-grounded containment, corrective, preventive, escape-prevention, and verification recommendations.
 10. Click **Submit for Approval**, then sign in as an authorized reviewer (`admin` or another `quality_manager` per self-approval policy) and open **Approval Center** (`/approvals`) or `/actions/:caseId` to approve, reject, or request changes with mandatory justification.
+11. Assign approved actions to an owner, start work, post progress updates, upload completion evidence, verify effectiveness (`passed`/`failed`/`inconclusive`), prepare the 8D Report (`/reports/:caseId`), and close the case once D0–D7 are complete.

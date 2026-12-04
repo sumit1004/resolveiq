@@ -3,7 +3,9 @@ import defaultActivityService from '../services/activityService.js';
 import defaultCaseService from '../services/caseService.js';
 import defaultInvestigationService from '../services/investigationService.js';
 import defaultActionApprovalService from '../services/actionApprovalService.js';
+import defaultActionExecutionService from '../services/actionExecutionService.js';
 import defaultActionPlanService from '../services/actionPlanService.js';
+import defaultCompliance8dService from '../services/compliance8dService.js';
 import defaultRcaService from '../services/rcaService.js';
 import defaultRcaValidationService from '../services/rcaValidationService.js';
 import defaultTriageService from '../services/triageService.js';
@@ -18,7 +20,9 @@ export function createCaseController(
   rcaService = defaultRcaService,
   rcaValidationService = defaultRcaValidationService,
   actionPlanService = defaultActionPlanService,
-  actionApprovalService = defaultActionApprovalService
+  actionApprovalService = defaultActionApprovalService,
+  actionExecutionService = defaultActionExecutionService,
+  compliance8dService = defaultCompliance8dService
 ) {
   return {
     async createCase(req, res, next) {
@@ -524,6 +528,193 @@ export function createCaseController(
           statusCode: 200,
           message: 'Pending approvals retrieved',
           data: { pendingPlans }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async assignCorrectiveAction(req, res, next) {
+      try {
+        const execution = await actionExecutionService.assignAction({
+          caseId: req.params.id,
+          actionId: req.params.actionId,
+          assignedUserId: req.body.assigned_user_id,
+          targetDate: req.body.target_date ?? null,
+          instructions: req.body.instructions ?? null,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Corrective action assigned',
+          data: execution
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async startCorrectiveAction(req, res, next) {
+      try {
+        const execution = await actionExecutionService.startAction({
+          caseId: req.params.id,
+          actionId: req.params.actionId,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Corrective action started',
+          data: execution
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async addActionProgressUpdate(req, res, next) {
+      try {
+        const execution = await actionExecutionService.addProgressUpdate({
+          caseId: req.params.id,
+          actionId: req.params.actionId,
+          category: req.body.category,
+          updateText: req.body.update_text,
+          selfReportedPct: req.body.self_reported_pct ?? null,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Progress update recorded',
+          data: execution
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async uploadActionCompletionEvidence(req, res, next) {
+      try {
+        const execution = await actionExecutionService.attachCompletionEvidence({
+          caseId: req.params.id,
+          actionId: req.params.actionId,
+          file: req.file,
+          description: req.body.description,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Completion evidence linked to action',
+          data: execution
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async submitActionForVerification(req, res, next) {
+      try {
+        const execution = await actionExecutionService.submitForVerification({
+          caseId: req.params.id,
+          actionId: req.params.actionId,
+          notes: req.body?.notes ?? null,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Action submitted for verification',
+          data: execution
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async verifyCorrectiveAction(req, res, next) {
+      try {
+        const execution = await actionExecutionService.verifyAction({
+          caseId: req.params.id,
+          actionId: req.params.actionId,
+          result: req.body.result,
+          verificationNotes: req.body.verification_notes,
+          missingInformation: req.body.missing_information || [],
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: `Action verification recorded: ${req.body.result}`,
+          data: execution
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getActionExecutionDetails(req, res, next) {
+      try {
+        const execution = await actionExecutionService.getExecutionDetails(
+          req.params.id,
+          req.params.actionId,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Action execution details retrieved',
+          data: execution
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseCompliance(req, res, next) {
+      try {
+        const compliance = await compliance8dService.getCaseCompliance(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case compliance summary retrieved',
+          data: { compliance }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseEightDReport(req, res, next) {
+      try {
+        const data = await compliance8dService.getEightDReport(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case 8D report retrieved',
+          data
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async prepareCaseEightDReport(req, res, next) {
+      try {
+        const data = await compliance8dService.prepareEightDReport(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Case 8D report draft prepared',
+          data
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async closeComplaintCase(req, res, next) {
+      try {
+        const updatedCase = await compliance8dService.closeCase({
+          caseId: req.params.id,
+          closureJustification: req.body.closure_justification,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case closed successfully',
+          data: { case: updatedCase }
         });
       } catch (error) {
         return next(error);
