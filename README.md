@@ -50,7 +50,8 @@ npm install
 ## Development & Production Commands
 
 - **Backend Dev:** `cd backend && npm run dev` (http://localhost:5000)
-- **Backend Tests:** `cd backend && npm test`
+- **Backend Tests (Deterministic):** `cd backend && RUN_LIVE_GEMINI_TEST=false npm test`
+- **Backend Tests (Opt-In Live Gemini):** `cd backend && RUN_LIVE_GEMINI_TEST=true npm test`
 - **Frontend Dev:** `cd frontend && npm run dev` (http://localhost:5173)
 - **Frontend Production Build:** `cd frontend && npm run build`
 
@@ -80,6 +81,11 @@ npm install
 - [Phase 3C Completion Report](docs/phase-3c-completion-report.md)
 - [Phase 3D Completion Report](docs/phase-3d-completion-report.md)
 - [Phase 3E Completion Report](docs/phase-3e-completion-report.md)
+- [Phase 3F Completion Report (Release Readiness)](docs/phase-3f-completion-report.md)
+- [Phase 3 Workflow Architecture](docs/PHASE_3_WORKFLOW.md)
+- [Demo Runbook (MB-204)](docs/DEMO_RUNBOOK.md)
+- [Security Review](docs/SECURITY_REVIEW.md)
+- [Known Limitations](docs/KNOWN_LIMITATIONS.md)
 
 ## Demo Execution (Synthetic MB-204 Workflow)
 
