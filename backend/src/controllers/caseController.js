@@ -1,10 +1,14 @@
+import defaultOrchestrator from '../agents/orchestrator.js';
 import defaultActivityService from '../services/activityService.js';
 import defaultCaseService from '../services/caseService.js';
+import defaultTriageService from '../services/triageService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 export function createCaseController(
   caseService = defaultCaseService,
-  activityService = defaultActivityService
+  activityService = defaultActivityService,
+  triageService = defaultTriageService,
+  orchestrator = defaultOrchestrator
 ) {
   return {
     async createCase(req, res, next) {
@@ -103,6 +107,39 @@ export function createCaseController(
           statusCode: 200,
           message: 'Case activity logs retrieved',
           data: { logs }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseTriage(req, res, next) {
+      try {
+        const latest = await triageService.getLatestTriage(req.params.id, req.user);
+        const history = await triageService.listTriageHistory(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case triage results retrieved',
+          data: { latest, history }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async runCaseTriage(req, res, next) {
+      try {
+        const run = await orchestrator.executeAgentRun({
+          caseId: req.params.id,
+          agentName: 'intake_triage',
+          runType: req.body?.run_type || 'initial',
+          actorUser: req.user
+        });
+        const latest = await triageService.getLatestTriage(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Intake & Triage completed',
+          data: { run, triage: latest }
         });
       } catch (error) {
         return next(error);

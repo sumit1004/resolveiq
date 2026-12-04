@@ -28,6 +28,7 @@ import {
   searchCaseEvidenceRequest,
   uploadCaseEvidenceRequest
 } from '../services/evidence.service.js';
+import { getCaseTriageRequest, runCaseTriageRequest } from '../services/agent.service.js';
 import { listAssignableUsersRequest } from '../services/user.service.js';
 import { formatTimestamp } from '../utils/formatters.js';
 
@@ -70,16 +71,20 @@ export function CaseDetails() {
   const [evidenceSearch, setEvidenceSearch] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [searchingEvidence, setSearchingEvidence] = useState(false);
+  const [triage, setTriage] = useState(null);
+  const [runningTriage, setRunningTriage] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [caseRes, filesRes, logsRes] = await Promise.all([
+      const [caseRes, filesRes, logsRes, triageRes] = await Promise.all([
         getCaseByIdRequest(id),
         listCaseEvidenceRequest(id),
-        listCaseLogsRequest(id)
+        listCaseLogsRequest(id),
+        getCaseTriageRequest(id).catch(() => ({ data: { latest: null } }))
       ]);
+      setTriage(triageRes.data?.latest || null);
       const c = caseRes.data?.case;
       setCaseData(c);
       setEditForm({
@@ -201,6 +206,28 @@ export function CaseDetails() {
       addToast({ title: 'Search Failed', message: err.message, variant: 'error' });
     } finally {
       setSearchingEvidence(false);
+    }
+  };
+
+  const handleRunTriage = async () => {
+    setRunningTriage(true);
+    try {
+      const res = await runCaseTriageRequest(id, triage ? 'reinvestigation' : 'initial');
+      setTriage(res.data?.triage || null);
+      addToast({
+        title: 'Intake & Triage Complete',
+        message: 'Triage assessment and recommendations saved.',
+        variant: 'success'
+      });
+      await loadAll();
+    } catch (err) {
+      addToast({
+        title: 'Triage Failed',
+        message: err.message || 'Unable to run Intake & Triage Agent.',
+        variant: 'error'
+      });
+    } finally {
+      setRunningTriage(false);
     }
   };
 
@@ -434,6 +461,69 @@ export function CaseDetails() {
             emptyTitle="No evidence files attached"
             emptyDescription="Upload PDF complaint reports or CSV inspection logs for this case."
           />
+        </Card>
+      </div>
+
+      <div style={{ marginBottom: 'var(--section-gap)' }}>
+        <Card
+          title="Intake & Triage Specialist Assessment"
+          actions={
+            hasPermission('investigation.run') && (
+              <Button variant="primary" size="sm" onClick={handleRunTriage} disabled={runningTriage}>
+                {runningTriage
+                  ? 'Running Triage...'
+                  : triage
+                    ? 'Re-run Intake & Triage'
+                    : 'Run Intake & Triage'}
+              </Button>
+            )
+          }
+        >
+          {!triage ? (
+            <p className="form-hint" style={{ marginBottom: 0 }}>
+              No triage assessment has been run for this case yet. Click &ldquo;Run Intake &amp;
+              Triage&rdquo; to extract structured facts, detect missing fields, and evaluate
+              severity/routing recommendations.
+            </p>
+          ) : (
+            <div className="grid-2col" style={{ marginBottom: 0 }}>
+              <div>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
+                  <strong>Recommended Severity:</strong>
+                  <StatusBadge status={triage.recommended_severity} />
+                  <span className="form-hint">Confidence: {triage.ai_confidence}</span>
+                </div>
+                <p style={{ fontSize: 'var(--text-sm)', marginBottom: '8px' }}>
+                  {triage.severity_reason}
+                </p>
+                <div style={{ fontSize: 'var(--text-sm)' }}>
+                  <strong>Suggested Routing:</strong>{' '}
+                  <StatusBadge status={triage.suggested_role} />
+                  <div className="form-hint" style={{ marginTop: '4px' }}>
+                    {triage.routing_reason}
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: 'var(--text-sm)', marginBottom: '6px' }}>
+                  <strong>Missing Information:</strong>{' '}
+                  {Array.isArray(triage.missing_fields_json) && triage.missing_fields_json.length > 0
+                    ? triage.missing_fields_json.join(', ')
+                    : 'None detected'}
+                </div>
+                <div style={{ fontSize: 'var(--text-sm)' }}>
+                  <strong>Contradictions:</strong>{' '}
+                  {Array.isArray(triage.contradictions_json) && triage.contradictions_json.length > 0
+                    ? triage.contradictions_json.map((c, idx) => (
+                        <div key={idx} className="form-error">
+                          {c.description}
+                        </div>
+                      ))
+                    : 'None detected'}
+                </div>
+              </div>
+            </div>
+          )}
         </Card>
       </div>
 

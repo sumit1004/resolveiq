@@ -1,5 +1,6 @@
 import { PERMISSIONS } from '../config/permissions.js';
 import { baseAgentResultSchema } from './schemas/commonSchemas.js';
+import { intakeTriageOutputSchema } from './schemas/triageSchemas.js';
 
 export const AGENT_NAMES = Object.freeze({
   INTAKE_TRIAGE: 'intake_triage',
@@ -14,10 +15,19 @@ const REGISTERED_AGENTS = new Map([
     {
       name: AGENT_NAMES.INTAKE_TRIAGE,
       displayName: 'Intake & Triage Agent',
-      promptId: 'complaint_understanding',
-      outputSchema: baseAgentResultSchema,
+      promptId: 'intake_triage_specialist',
+      outputSchema: intakeTriageOutputSchema,
       requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
-      allowedTools: ['get_case_snapshot', 'list_case_evidence_metadata']
+      allowedTools: [
+        'get_case_details',
+        'get_case_evidence',
+        'get_extracted_document',
+        'validate_complaint_fields',
+        'get_case_history',
+        'classify_severity',
+        'suggest_case_routing',
+        'save_triage_result'
+      ]
     }
   ],
   [

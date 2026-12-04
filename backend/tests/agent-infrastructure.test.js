@@ -337,12 +337,12 @@ describe('Phase 2A AI Foundation & Agent Infrastructure', () => {
     });
     assert.equal(pmStart.status, 403);
 
-    // QM runs intake_triage successfully
+    // QM runs root_cause_planner (Phase 2A foundation flow) successfully
     mockProviderMode = 'success';
     const startRes = await fetch(`${baseUrl}/agents/runs`, {
       method: 'POST',
       headers: { Cookie: qm.cookie, 'X-CSRF-Token': qm.csrf, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ case_id: caseId, agent_name: 'intake_triage' })
+      body: JSON.stringify({ case_id: caseId, agent_name: 'root_cause_planner' })
     });
     assert.equal(startRes.status, 201);
     const run = (await startRes.json()).data.run;

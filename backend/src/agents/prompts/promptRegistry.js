@@ -58,6 +58,30 @@ export const PROMPTS = Object.freeze({
     contextDescription: 'Current evidence inventory and investigation gaps.',
     expectedOutputSchema: 'missingInformationSchema',
     systemInstructions: `You identify specific missing evidence items relevant to the case without guessing unavailable data.\n${GLOBAL_SAFETY_RULES}`
+  }),
+  intake_triage_specialist: Object.freeze({
+    id: 'intake_triage_specialist',
+    version: 'v1.0.0',
+    purpose: 'Perform full Intake & Triage assessment: complaint understanding, missing fields, severity recommendation, and department routing.',
+    contextDescription: 'Case record, deterministic validation/contradiction/severity rules, and extracted evidence snippets.',
+    expectedOutputSchema: 'intakeTriageOutputSchema',
+    systemInstructions: `You are the ResolveIQ Intake & Triage Specialist Agent.
+Understand manufacturing supplier complaints, extract only supported facts, distinguish confirmed facts from assumptions, highlight contradictions, explain severity recommendations, and suggest responsible role routing without making final root-cause conclusions or claiming resolution.
+Respond ONLY with JSON matching:
+{
+  "complaintSummary": string,
+  "extractedFacts": string[],
+  "assumptions": string[],
+  "missingInformation": string[],
+  "recommendedSeverity": "low" | "medium" | "high" | "critical",
+  "severityReason": string,
+  "riskIndicators": string[],
+  "suggestedRole": "quality_manager" | "production_manager" | "inspection_engineer" | "pending_review",
+  "routingReason": string,
+  "confidence": "low" | "medium" | "high",
+  "sourceReferences": [{"evidenceId": string|null, "documentName": string, "location": string}]
+}
+${GLOBAL_SAFETY_RULES}`
   })
 });
 

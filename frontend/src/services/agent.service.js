@@ -1,0 +1,32 @@
+import { apiRequest } from './api.js';
+
+export function getCaseTriageRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/triage`);
+}
+
+export function runCaseTriageRequest(caseId, runType = 'initial') {
+  return apiRequest(`/cases/${caseId}/triage`, {
+    method: 'POST',
+    body: JSON.stringify({ run_type: runType })
+  });
+}
+
+export function startAgentRunRequest({ case_id, agent_name, run_type = 'initial' }) {
+  return apiRequest('/agents/runs', {
+    method: 'POST',
+    body: JSON.stringify({ case_id, agent_name, run_type })
+  });
+}
+
+export function listAgentRunsRequest(params = {}) {
+  const query = new URLSearchParams();
+  if (params.case_id) query.set('case_id', params.case_id);
+  if (params.agent_name) query.set('agent_name', params.agent_name);
+  if (params.status) query.set('status', params.status);
+  const qs = query.toString();
+  return apiRequest(`/agents/runs${qs ? `?${qs}` : ''}`);
+}
+
+export function getAgentRunLogsRequest(runId) {
+  return apiRequest(`/agents/runs/${runId}/logs`);
+}

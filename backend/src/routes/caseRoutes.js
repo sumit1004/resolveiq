@@ -81,6 +81,21 @@ export function createCaseRoutes({
     caseController.listCaseLogs
   );
 
+  router.get(
+    '/:id/triage',
+    requirePermission(PERMISSIONS.CASES_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.getCaseTriage
+  );
+
+  router.post(
+    '/:id/triage',
+    requireCsrf,
+    requirePermission(PERMISSIONS.INVESTIGATION_RUN),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.runCaseTriage
+  );
+
   router.post(
     '/:id/evidence',
     requireCsrf,

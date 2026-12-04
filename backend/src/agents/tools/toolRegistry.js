@@ -1,6 +1,15 @@
+import { z } from 'zod';
 import { PERMISSIONS } from '../../config/permissions.js';
+import defaultActivityService from '../../services/activityService.js';
 import defaultCaseService from '../../services/caseService.js';
 import defaultEvidenceService from '../../services/evidenceService.js';
+import defaultExtractionService from '../../services/extractionService.js';
+import defaultTriageService from '../../services/triageService.js';
+import {
+  evaluateDeterministicSeverity,
+  suggestDeterministicRouting,
+  validateComplaintConsistency
+} from '../triage/triageRules.js';
 import {
   getCaseSnapshotInputSchema,
   getCaseSnapshotOutputSchema,
@@ -10,7 +19,10 @@ import {
 
 export function createToolRegistry({
   caseService = defaultCaseService,
-  evidenceService = defaultEvidenceService
+  evidenceService = defaultEvidenceService,
+  extractionService = defaultExtractionService,
+  activityService = defaultActivityService,
+  triageService = defaultTriageService
 } = {}) {
   const tools = new Map();
 
@@ -38,7 +50,7 @@ export function createToolRegistry({
     });
   }
 
-  // Register Phase 2A foundation read-only tools (all DB access via services, never raw SQL)
+  // Phase 2A foundation tools
   registerTool({
     name: 'get_case_snapshot',
     description: 'Fetches sanitized case metadata, quantities, and tolerances for an authorized case.',
@@ -82,6 +94,153 @@ export function createToolRegistry({
           processing_status: r.processing_status
         }))
       };
+    }
+  });
+
+  // Phase 2C Intake & Triage tools
+  registerTool({
+    name: 'get_case_details',
+    description: 'Retrieves full complaint case details for Intake & Triage.',
+    inputSchema: z.object({ caseId: z.string().uuid() }),
+    outputSchema: z.object({ caseRecord: z.record(z.any()) }),
+    requiredPermission: PERMISSIONS.CASES_VIEW,
+    handler: async ({ caseId }, { actorUser }) => {
+      const caseRecord = await caseService.getCaseById(caseId, actorUser);
+      return { caseRecord };
+    }
+  });
+
+  registerTool({
+    name: 'get_case_evidence',
+    description: 'Retrieves uploaded evidence file metadata for a case.',
+    inputSchema: z.object({ caseId: z.string().uuid() }),
+    outputSchema: listCaseEvidenceOutputSchema,
+    requiredPermission: PERMISSIONS.EVIDENCE_VIEW,
+    handler: async ({ caseId }, { actorUser }) => {
+      const rows = await evidenceService.listCaseEvidence(caseId, actorUser);
+      return {
+        files: rows.map((r) => ({
+          id: r.id,
+          original_filename: r.original_filename,
+          file_extension: r.file_extension,
+          document_type: r.document_type,
+          processing_status: r.processing_status
+        }))
+      };
+    }
+  });
+
+  registerTool({
+    name: 'get_extracted_document',
+    description: 'Retrieves parsed pages/rows for a specific evidence file.',
+    inputSchema: z.object({ evidenceId: z.string().uuid() }),
+    outputSchema: z.object({ extraction: z.record(z.any()) }),
+    requiredPermission: PERMISSIONS.EVIDENCE_VIEW,
+    handler: async ({ evidenceId }, { actorUser }) => {
+      const extraction = await extractionService.getExtractionByEvidenceId(evidenceId, actorUser);
+      return { extraction };
+    }
+  });
+
+  registerTool({
+    name: 'validate_complaint_fields',
+    description: 'Runs deterministic complaint field consistency, quantity, and tolerance checks.',
+    inputSchema: z.object({ caseId: z.string().uuid() }),
+    outputSchema: z.object({
+      isValid: z.boolean(),
+      issues: z.array(z.string()),
+      missingFields: z.array(z.string()),
+      normalizedFields: z.record(z.any())
+    }),
+    requiredPermission: PERMISSIONS.CASES_VIEW,
+    handler: async ({ caseId }, { actorUser }) => {
+      const c = await caseService.getCaseById(caseId, actorUser);
+      return validateComplaintConsistency(c);
+    }
+  });
+
+  registerTool({
+    name: 'get_case_history',
+    description: 'Retrieves chronological case activity logs.',
+    inputSchema: z.object({ caseId: z.string().uuid() }),
+    outputSchema: z.object({ logs: z.array(z.record(z.any())) }),
+    requiredPermission: PERMISSIONS.CASES_VIEW,
+    handler: async ({ caseId }, { actorUser }) => {
+      await caseService.getCaseById(caseId, actorUser);
+      const logs = await activityService.listCaseActivities(caseId);
+      return { logs };
+    }
+  });
+
+  registerTool({
+    name: 'classify_severity',
+    description: 'Evaluates deterministic manufacturing severity rules.',
+    inputSchema: z.object({ caseId: z.string().uuid() }),
+    outputSchema: z.object({
+      ruleRecommendedSeverity: z.enum(['low', 'medium', 'high', 'critical']),
+      ruleIndicators: z.array(z.string())
+    }),
+    requiredPermission: PERMISSIONS.CASES_VIEW,
+    handler: async ({ caseId }, { actorUser }) => {
+      const c = await caseService.getCaseById(caseId, actorUser);
+      return evaluateDeterministicSeverity(c);
+    }
+  });
+
+  registerTool({
+    name: 'suggest_case_routing',
+    description: 'Suggests responsible department/role based on defect and evidence context.',
+    inputSchema: z.object({ caseId: z.string().uuid() }),
+    outputSchema: z.object({
+      suggestedRole: z.enum([
+        'quality_manager',
+        'production_manager',
+        'inspection_engineer',
+        'pending_review'
+      ]),
+      routingReason: z.string()
+    }),
+    requiredPermission: PERMISSIONS.CASES_VIEW,
+    handler: async ({ caseId }, { actorUser }) => {
+      const c = await caseService.getCaseById(caseId, actorUser);
+      const files = await evidenceService.listCaseEvidence(caseId, actorUser);
+      return suggestDeterministicRouting(c, files);
+    }
+  });
+
+  registerTool({
+    name: 'save_triage_result',
+    description: 'Persists a versioned Intake & Triage result in MySQL.',
+    inputSchema: z.object({
+      caseId: z.string().uuid(),
+      originalFields: z.record(z.any()),
+      normalizedFields: z.record(z.any()),
+      missingFields: z.array(z.string()),
+      contradictions: z.array(z.record(z.any())),
+      recommendedSeverity: z.enum(['low', 'medium', 'high', 'critical']),
+      severityReason: z.string(),
+      riskIndicators: z.array(z.string()),
+      ruleIndicators: z.array(z.string()),
+      suggestedRole: z.enum([
+        'quality_manager',
+        'production_manager',
+        'inspection_engineer',
+        'pending_review'
+      ]),
+      routingReason: z.string(),
+      aiConfidence: z.enum(['low', 'medium', 'high']),
+      promptVersion: z.string(),
+      sourceReferences: z.array(z.record(z.any()))
+    }),
+    outputSchema: z.object({ triageResult: z.record(z.any()) }),
+    requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
+    handler: async (input, { runId, actorUser }) => {
+      const triageResult = await triageService.saveTriageResult({
+        ...input,
+        agentRunId: runId,
+        actorUser
+      });
+      return { triageResult };
     }
   });
 

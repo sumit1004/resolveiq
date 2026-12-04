@@ -7,6 +7,7 @@ import defaultAgentRunner from './agentRunner.js';
 import { getPrompt } from './prompts/promptRegistry.js';
 import defaultGeminiProvider from './providers/geminiProvider.js';
 import { executeWithStructuredRetry } from './schemas/commonSchemas.js';
+import { runIntakeTriageAgent } from './specialists/intakeTriageAgent.js';
 import { createToolExecutor } from './tools/toolExecutor.js';
 import defaultToolRegistry from './tools/toolRegistry.js';
 
@@ -56,24 +57,56 @@ export function createOrchestrator({
       let stepsExecuted = 0;
       let toolCallsCount = 0;
 
-      try {
-        // Step 1: Execute allowlisted context-verification tool call through ToolExecutor
-        stepsExecuted += 1;
-        if (stepsExecuted > maxSteps) {
+      const checkLimits = (steps, tools) => {
+        if (steps > maxSteps) {
           throw new AgentError('Maximum agent steps exceeded', {
             statusCode: 500,
             code: AGENT_ERROR_CODES.MAX_STEPS_EXCEEDED
           });
         }
+        if (tools > maxToolCalls) {
+          throw new AgentError('Maximum tool calls exceeded', {
+            statusCode: 500,
+            code: AGENT_ERROR_CODES.MAX_TOOL_CALLS_EXCEEDED
+          });
+        }
+      };
+
+      try {
+        if (agentName === 'intake_triage') {
+          const specialistResult = await runIntakeTriageAgent({
+            runId,
+            caseId,
+            actorUser,
+            toolExecutor,
+            provider,
+            checkLimits
+          });
+          stepsExecuted = specialistResult.stepsExecuted;
+          toolCallsCount = specialistResult.toolCallsCount;
+
+          await agentRunner.completeRun({
+            runId,
+            caseId,
+            outputJson: specialistResult.outputJson,
+            modelName: specialistResult.modelName,
+            inputTokens: specialistResult.inputTokens,
+            outputTokens: specialistResult.outputTokens,
+            startedAtMs,
+            stepsExecuted,
+            toolCallsCount
+          });
+
+          return agentRunner.getRunById(runId, actorUser);
+        }
+
+        // Default Phase 2A foundation flow for other specialist roles until 2D+
+        stepsExecuted += 1;
+        checkLimits(stepsExecuted, toolCallsCount);
 
         if (agentDef.allowedTools.includes('get_case_snapshot')) {
           toolCallsCount += 1;
-          if (toolCallsCount > maxToolCalls) {
-            throw new AgentError('Maximum tool calls exceeded', {
-              statusCode: 500,
-              code: AGENT_ERROR_CODES.MAX_TOOL_CALLS_EXCEEDED
-            });
-          }
+          checkLimits(stepsExecuted, toolCallsCount);
 
           await toolExecutor.executeTool({
             toolName: 'get_case_snapshot',
@@ -82,14 +115,8 @@ export function createOrchestrator({
           });
         }
 
-        // Step 2: Execute Gemini structured generation with Zod validation & controlled retry
         stepsExecuted += 1;
-        if (stepsExecuted > maxSteps) {
-          throw new AgentError('Maximum agent steps exceeded', {
-            statusCode: 500,
-            code: AGENT_ERROR_CODES.MAX_STEPS_EXCEEDED
-          });
-        }
+        checkLimits(stepsExecuted, toolCallsCount);
 
         const userPrompt = JSON.stringify({
           task: promptDef.purpose,
