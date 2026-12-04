@@ -48,7 +48,7 @@ export function Billing() {
     <PageContainer
       title="Subscription & Usage"
       subtitle="Current plan entitlements, metered usage, and billing status."
-      breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Billing' }]}
+      breadcrumbs={[{ label: 'Overview', to: '/dashboard' }, { label: 'Billing' }]}
     >
       {loading ? (
         <p>Loading subscription details...</p>

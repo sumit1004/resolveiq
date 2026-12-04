@@ -422,7 +422,7 @@ export function RootCause() {
       title={caseRecord ? `Root Cause Analysis — ${caseRecord.case_number}` : 'Root Cause Analysis'}
       subtitle="Evidence-grounded Five Whys, 6M Fishbone, Occurrence vs Escape validation, and Quality Manager review."
       breadcrumbs={[
-        { label: 'Overview', to: '/' },
+        { label: 'Overview', to: '/dashboard' },
         { label: 'Complaints', to: '/complaints' },
         { label: 'Root Cause' }
       ]}

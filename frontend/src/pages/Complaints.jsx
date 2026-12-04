@@ -159,7 +159,7 @@ export function Complaints() {
     <PageContainer
       title="Supplier Quality Complaints"
       subtitle="Track incoming customer complaints, batch defects, and investigation status."
-      breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Complaints' }]}
+      breadcrumbs={[{ label: 'Overview', to: '/dashboard' }, { label: 'Complaints' }]}
       actions={
         <>
           <Button variant="secondary" onClick={exportVisibleCsv} disabled={loading || cases.length === 0}>

@@ -69,7 +69,7 @@ export function Approvals() {
     <PageContainer
       title="Approval Center"
       subtitle="Human-in-the-loop governance for corrective & preventive action plans."
-      breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Approvals' }]}
+      breadcrumbs={[{ label: 'Overview', to: '/dashboard' }, { label: 'Approvals' }]}
     >
       {loading ? (
         <LoadingState message="Loading pending approvals..." />

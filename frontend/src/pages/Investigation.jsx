@@ -117,7 +117,7 @@ export function Investigation() {
       title={caseRecord ? `Investigation — ${caseRecord.case_number}` : 'Investigation Workspace'}
       subtitle="Evidence-led investigation timeline, traceable findings, contradictions, and missing proof."
       breadcrumbs={[
-        { label: 'Overview', to: '/' },
+        { label: 'Overview', to: '/dashboard' },
         { label: 'Complaints', to: '/complaints' },
         { label: 'Investigation' }
       ]}

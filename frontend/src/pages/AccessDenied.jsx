@@ -11,7 +11,7 @@ export function AccessDenied() {
         title="403 — Insufficient Permissions"
         description="Your current role does not have permission to access this page. Contact your workspace administrator if you need access."
         action={
-          <Link to="/" className="btn btn-primary">
+          <Link to="/dashboard" className="btn btn-primary">
             Return to Overview
           </Link>
         }

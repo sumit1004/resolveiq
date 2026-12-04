@@ -96,7 +96,7 @@ export function Reports() {
     <PageContainer
       title={caseRecord ? `8D Quality Report — ${caseRecord.case_number}` : '8D Quality Reports'}
       subtitle="Structured D0–D8 supplier recovery report built from verified case, RCA, and CAPA data."
-      breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Reports' }]}
+      breadcrumbs={[{ label: 'Overview', to: '/dashboard' }, { label: 'Reports' }]}
       actions={
         caseId && (
           <>

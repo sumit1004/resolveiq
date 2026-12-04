@@ -182,7 +182,7 @@ export function EvidenceVault() {
     <PageContainer
       title="Evidence Vault"
       subtitle="Uploaded supplier inspection logs, calibration certificates, and extracted document content."
-      breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Evidence' }]}
+      breadcrumbs={[{ label: 'Overview', to: '/dashboard' }, { label: 'Evidence' }]}
     >
       <DataTable
         columns={columns}

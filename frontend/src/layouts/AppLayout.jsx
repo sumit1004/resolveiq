@@ -37,7 +37,7 @@ export function AppLayout() {
     {
       label: 'Operations',
       items: [
-        { to: '/', label: 'Overview', icon: LayoutDashboard, permission: 'dashboard.view' },
+        { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, permission: 'dashboard.view' },
         { to: '/complaints', label: 'Complaints', icon: ShieldAlert, permission: 'cases.view' },
         { to: '/evidence', label: 'Evidence', icon: FolderOpen, permission: 'evidence.view' },
         { to: '/investigations', label: 'Investigations', icon: Activity, permission: 'cases.view' },

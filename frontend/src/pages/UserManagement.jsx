@@ -191,7 +191,7 @@ export function UserManagement() {
     <PageContainer
       title="User Management"
       subtitle="Manage workspace accounts, RBAC roles, and account status."
-      breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Users' }]}
+      breadcrumbs={[{ label: 'Overview', to: '/dashboard' }, { label: 'Users' }]}
       actions={
         hasPermission('users.create') && (
           <Button variant="primary" onClick={openCreateModal}>

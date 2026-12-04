@@ -288,7 +288,7 @@ export function CaseDetails() {
       title={`${caseData.case_number} — ${caseData.part_number}`}
       subtitle={`Batch ${caseData.batch_number} · Created by ${caseData.created_by_name || 'Unknown'} on ${formatTimestamp(caseData.created_at)}`}
       breadcrumbs={[
-        { label: 'Overview', to: '/' },
+        { label: 'Overview', to: '/dashboard' },
         { label: 'Complaints', to: '/complaints' },
         { label: caseData.case_number }
       ]}

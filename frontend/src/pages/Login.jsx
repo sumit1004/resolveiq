@@ -20,7 +20,7 @@ export function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   if (!authLoading && isAuthenticated) {
-    const redirectTo = location.state?.from?.pathname || '/';
+    const redirectTo = location.state?.from?.pathname || '/dashboard';
     return <Navigate to={redirectTo} replace />;
   }
 
@@ -48,7 +48,7 @@ export function Login() {
     try {
       await login({ email: email.trim(), password });
       addToast({ title: 'Signed in', message: 'Welcome back to ResolveIQ.', variant: 'success' });
-      const redirectTo = location.state?.from?.pathname || '/';
+      const redirectTo = location.state?.from?.pathname || '/dashboard';
       navigate(redirectTo, { replace: true });
     } catch (error) {
       if (error.code === 'NETWORK_ERROR' || error.status === 0) {

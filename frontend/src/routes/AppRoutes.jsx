@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../components/common/ProtectedRoute.jsx';
 import { AppLayout } from '../layouts/AppLayout.jsx';
 import { Login } from '../pages/Login.jsx';
+import { Landing } from '../pages/Landing.jsx';
 import { Dashboard } from '../pages/Dashboard.jsx';
 import { Complaints } from '../pages/Complaints.jsx';
 import { ComplaintIntake } from '../pages/ComplaintIntake.jsx';
@@ -22,6 +23,7 @@ import { NotFound } from '../pages/NotFound.jsx';
 export function AppRoutes() {
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
 
       <Route
@@ -32,7 +34,7 @@ export function AppRoutes() {
         }
       >
         <Route
-          path="/"
+          path="/dashboard"
           element={
             <ProtectedRoute requiredPermission="dashboard.view">
               <Dashboard />

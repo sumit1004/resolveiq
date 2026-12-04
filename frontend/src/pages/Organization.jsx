@@ -98,7 +98,7 @@ export function Organization() {
     <PageContainer
       title="Organization Management"
       subtitle="Manage tenant profile, member roles, and secure invitations."
-      breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Organization' }]}
+      breadcrumbs={[{ label: 'Overview', to: '/dashboard' }, { label: 'Organization' }]}
     >
       <div className="grid-2" style={{ gap: '20px', marginBottom: '20px' }}>
         <Card title="Organization Profile & Settings">

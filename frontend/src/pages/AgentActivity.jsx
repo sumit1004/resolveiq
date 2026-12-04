@@ -90,7 +90,7 @@ export function AgentActivity() {
     <PageContainer
       title="Agent Activity & Audit Logs"
       subtitle="Trace specialist runs, allowlisted tool invocations, token usage, and execution errors."
-      breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Agent Activity' }]}
+      breadcrumbs={[{ label: 'Overview', to: '/dashboard' }, { label: 'Agent Activity' }]}
       actions={
         <Button variant="secondary" onClick={loadRuns} disabled={loading}>
           <RefreshCw size={15} />

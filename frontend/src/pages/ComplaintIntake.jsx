@@ -160,7 +160,7 @@ export function ComplaintIntake() {
       title="Complaint Intake"
       subtitle="Log a new supplier quality complaint with part, batch, defect, and measurement specifications."
       breadcrumbs={[
-        { label: 'Overview', to: '/' },
+        { label: 'Overview', to: '/dashboard' },
         { label: 'Complaints', to: '/complaints' },
         { label: 'New Complaint' }
       ]}

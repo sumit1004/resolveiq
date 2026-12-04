@@ -57,7 +57,7 @@ export function Settings() {
     <PageContainer
       title="Workspace Settings & Profile"
       subtitle="View your account role and update your password."
-      breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Settings' }]}
+      breadcrumbs={[{ label: 'Overview', to: '/dashboard' }, { label: 'Settings' }]}
     >
       <div className="grid-2col">
         <Card title="Account Information">

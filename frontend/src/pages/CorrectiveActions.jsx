@@ -566,7 +566,7 @@ export function CorrectiveActions() {
       title={caseRecord ? `Action Board & Compliance — ${caseRecord.case_number}` : 'Corrective & Preventive Action Planner'}
       subtitle="CAPA planning, human governance, task execution, completion evidence, and verification."
       breadcrumbs={[
-        { label: 'Overview', to: '/' },
+        { label: 'Overview', to: '/dashboard' },
         { label: 'Complaints', to: '/complaints' },
         { label: 'Action Planner' }
       ]}
