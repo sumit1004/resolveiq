@@ -25,6 +25,13 @@ function toMysqlDateTime(value) {
 
 export function canUserAccessCase(user, caseRecord) {
   if (!user || !caseRecord) return false;
+  if (
+    user.organizationId &&
+    caseRecord.organization_id &&
+    user.organizationId !== caseRecord.organization_id
+  ) {
+    return false;
+  }
   if (user.role === ROLES.ADMIN || user.role === ROLES.QUALITY_MANAGER) {
     return true;
   }
@@ -55,6 +62,8 @@ export function createCaseService(db = defaultPool, activityService = defaultAct
 
         const id = crypto.randomUUID();
         const caseNumber = await generateNextCaseNumber(connection);
+        const organizationId =
+          actorUser.organizationId || '00000000-0000-4000-8000-000000000001';
 
         await connection.query(
           `INSERT INTO cases (
@@ -62,8 +71,8 @@ export function createCaseService(db = defaultPool, activityService = defaultAct
             batch_number, defect_category, defect_description, rejected_quantity, inspected_quantity,
             measurement_value, measurement_unit, tolerance_min, tolerance_max,
             complaint_reference, complaint_date, response_deadline, severity, status,
-            assigned_to, created_by, additional_notes
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            assigned_to, created_by, additional_notes, organization_id
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             id,
             caseNumber,
@@ -87,7 +96,8 @@ export function createCaseService(db = defaultPool, activityService = defaultAct
             CASE_STATUSES.NEW,
             null,
             actorUser.id,
-            payload.additional_notes ?? null
+            payload.additional_notes ?? null,
+            organizationId
           ]
         );
 
@@ -115,6 +125,11 @@ export function createCaseService(db = defaultPool, activityService = defaultAct
     async listCases(filters, actorUser) {
       const conditions = [];
       const params = [];
+
+      if (actorUser.organizationId) {
+        conditions.push('c.organization_id = ?');
+        params.push(actorUser.organizationId);
+      }
 
       if (actorUser.role !== ROLES.ADMIN && actorUser.role !== ROLES.QUALITY_MANAGER) {
         conditions.push('(c.assigned_to = ? OR c.created_by = ?)');

@@ -10,9 +10,18 @@ export function createDashboardService(
     async getSummary(actorUser) {
       const isPrivileged =
         actorUser.role === ROLES.ADMIN || actorUser.role === ROLES.QUALITY_MANAGER;
-      const scopeWhere = isPrivileged ? '' : 'WHERE (c.assigned_to = ? OR c.created_by = ?)';
-      const scopeAnd = isPrivileged ? '' : 'AND (c.assigned_to = ? OR c.created_by = ?)';
-      const scopeParams = isPrivileged ? [] : [actorUser.id, actorUser.id];
+      const whereParts = [];
+      const scopeParams = [];
+      if (actorUser.organizationId) {
+        whereParts.push('c.organization_id = ?');
+        scopeParams.push(actorUser.organizationId);
+      }
+      if (!isPrivileged) {
+        whereParts.push('(c.assigned_to = ? OR c.created_by = ?)');
+        scopeParams.push(actorUser.id, actorUser.id);
+      }
+      const scopeWhere = whereParts.length > 0 ? `WHERE ${whereParts.join(' AND ')}` : '';
+      const scopeAnd = whereParts.length > 0 ? `AND ${whereParts.join(' AND ')}` : '';
 
       const [statusRows] = await db.query(
         `SELECT c.status, COUNT(*) AS count
@@ -67,7 +76,8 @@ export function createDashboardService(
 
       const recentActivity = await activityService.listRecentActivities(
         8,
-        isPrivileged ? null : actorUser.id
+        isPrivileged ? null : actorUser.id,
+        actorUser.organizationId || null
       );
 
       const statusMap = new Map(statusRows.map((r) => [r.status, Number(r.count)]));

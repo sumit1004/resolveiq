@@ -14,6 +14,8 @@ import { Approvals } from '../pages/Approvals.jsx';
 import { Reports } from '../pages/Reports.jsx';
 import { AgentActivity } from '../pages/AgentActivity.jsx';
 import { UserManagement } from '../pages/UserManagement.jsx';
+import { Organization } from '../pages/Organization.jsx';
+import { Billing } from '../pages/Billing.jsx';
 import { Settings } from '../pages/Settings.jsx';
 import { NotFound } from '../pages/NotFound.jsx';
 
@@ -157,6 +159,8 @@ export function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route path="/organization" element={<Organization />} />
+        <Route path="/billing" element={<Billing />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Route>

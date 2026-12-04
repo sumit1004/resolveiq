@@ -29,11 +29,19 @@ export function createActivityService(db = defaultPool) {
       return rows;
     },
 
-    async listRecentActivities(limit = 10, actorScopeUserId = null) {
-      const whereClause = actorScopeUserId
-        ? 'WHERE c.assigned_to = ? OR c.created_by = ?'
-        : '';
-      const params = actorScopeUserId ? [actorScopeUserId, actorScopeUserId, limit] : [limit];
+    async listRecentActivities(limit = 10, actorScopeUserId = null, organizationId = null) {
+      const conditions = [];
+      const params = [];
+      if (organizationId) {
+        conditions.push('c.organization_id = ?');
+        params.push(organizationId);
+      }
+      if (actorScopeUserId) {
+        conditions.push('(c.assigned_to = ? OR c.created_by = ?)');
+        params.push(actorScopeUserId, actorScopeUserId);
+      }
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      params.push(limit);
 
       const [rows] = await db.query(
         `SELECT a.id, a.case_id, a.event_type, a.description, a.created_at,

@@ -4,8 +4,10 @@ import {
   Activity,
   Bell,
   Bot,
+  Building2,
   CheckSquare,
   ClipboardCheck,
+  CreditCard,
   FileSpreadsheet,
   FolderOpen,
   GitBranch,
@@ -54,6 +56,8 @@ export function AppLayout() {
     {
       label: 'Administration',
       items: [
+        { to: '/organization', label: 'Organization', icon: Building2, permission: null },
+        { to: '/billing', label: 'Billing & Usage', icon: CreditCard, permission: null },
         { to: '/users', label: 'Users', icon: Users, permission: 'users.view' },
         { to: '/settings', label: 'Settings', icon: Settings, permission: null }
       ]

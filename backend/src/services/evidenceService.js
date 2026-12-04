@@ -191,10 +191,17 @@ export function createEvidenceService(
     async listAllEvidence(actorUser) {
       const isPrivileged =
         actorUser.role === ROLES.ADMIN || actorUser.role === ROLES.QUALITY_MANAGER;
-      const whereScope = isPrivileged
-        ? 'WHERE e.archived_at IS NULL'
-        : 'WHERE e.archived_at IS NULL AND (c.assigned_to = ? OR c.created_by = ?)';
-      const params = isPrivileged ? [] : [actorUser.id, actorUser.id];
+      const conditions = ['e.archived_at IS NULL'];
+      const params = [];
+      if (actorUser.organizationId) {
+        conditions.push('c.organization_id = ?');
+        params.push(actorUser.organizationId);
+      }
+      if (!isPrivileged) {
+        conditions.push('(c.assigned_to = ? OR c.created_by = ?)');
+        params.push(actorUser.id, actorUser.id);
+      }
+      const whereScope = `WHERE ${conditions.join(' AND ')}`;
 
       const [rows] = await db.query(
         `SELECT e.id, e.case_id, e.original_filename, e.mime_type, e.file_extension,
