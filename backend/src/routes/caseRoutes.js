@@ -9,6 +9,11 @@ import {
 import { requireCsrf } from '../middleware/csrf.js';
 import { handleEvidenceUpload as defaultUploadMiddleware } from '../middleware/upload.js';
 import { validateRequest } from '../middleware/validate.js';
+import {
+  generateActionPlanBodySchema,
+  planIdParamSchema,
+  planVersionParamSchema
+} from '../agents/schemas/actionPlanSchemas.js';
 import { humanReviewInputSchema } from '../agents/schemas/rcaValidationSchemas.js';
 import {
   assignCaseSchema,
@@ -179,6 +184,42 @@ export function createCaseRoutes({
     requirePermission(PERMISSIONS.RCA_REVIEW),
     validateRequest({ params: rcaCauseReviewParamSchema, body: humanReviewInputSchema }),
     caseController.reviewCaseRcaCause
+  );
+
+  router.post(
+    '/:id/action-plans/generate',
+    requireCsrf,
+    requirePermission(PERMISSIONS.ACTIONS_CREATE),
+    validateRequest({ params: caseIdParamSchema, body: generateActionPlanBodySchema }),
+    caseController.generateCaseActionPlan
+  );
+
+  router.get(
+    '/:id/action-plans',
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.listCaseActionPlans
+  );
+
+  router.get(
+    '/:id/action-plans/:planId',
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: planIdParamSchema }),
+    caseController.getCaseActionPlanById
+  );
+
+  router.get(
+    '/:id/action-plans/:planId/versions',
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: planIdParamSchema }),
+    caseController.listCaseActionPlanVersions
+  );
+
+  router.get(
+    '/:id/action-plans/:planId/versions/:version',
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: planVersionParamSchema }),
+    caseController.getCaseActionPlanVersion
   );
 
   router.post(

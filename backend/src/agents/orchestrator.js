@@ -10,9 +10,11 @@ import defaultCaseService from '../services/caseService.js';
 import defaultEvidenceService from '../services/evidenceService.js';
 import defaultExtractionService from '../services/extractionService.js';
 import defaultInvestigationService from '../services/investigationService.js';
+import defaultActionPlanService from '../services/actionPlanService.js';
 import defaultRcaService from '../services/rcaService.js';
 import defaultRcaValidationService from '../services/rcaValidationService.js';
 import { executeWithStructuredRetry } from './schemas/commonSchemas.js';
+import { runActionPlannerAgent } from './specialists/actionPlannerAgent.js';
 import { runEvidenceInvestigatorAgent } from './specialists/evidenceInvestigatorAgent.js';
 import { runIntakeTriageAgent } from './specialists/intakeTriageAgent.js';
 import { runRootCauseAgent } from './specialists/rootCauseAgent.js';
@@ -31,6 +33,7 @@ export function createOrchestrator({
   investigationService = defaultInvestigationService,
   rcaService = defaultRcaService,
   rcaValidationService = defaultRcaValidationService,
+  actionPlanService = defaultActionPlanService,
   maxSteps = env.AGENT_MAX_STEPS,
   maxToolCalls = env.AGENT_MAX_TOOL_CALLS
 } = {}) {
@@ -98,7 +101,8 @@ export function createOrchestrator({
           agentName === 'intake_triage' ||
           agentName === 'evidence_investigator' ||
           agentName === 'root_cause_planner' ||
-          agentName === 'root_cause_validator'
+          agentName === 'root_cause_validator' ||
+          agentName === 'action_planner'
         ) {
           let specialistResult;
           if (agentName === 'intake_triage') {
@@ -133,7 +137,7 @@ export function createOrchestrator({
               investigationService,
               rcaService
             });
-          } else {
+          } else if (agentName === 'root_cause_validator') {
             specialistResult = await runRcaValidationAgent({
               runId,
               caseId,
@@ -145,6 +149,18 @@ export function createOrchestrator({
               investigationService,
               rcaService,
               rcaValidationService
+            });
+          } else {
+            specialistResult = await runActionPlannerAgent({
+              runId,
+              caseId,
+              rcaVersionNumber,
+              actorUser,
+              toolExecutor,
+              provider,
+              checkLimits,
+              investigationService,
+              actionPlanService
             });
           }
           stepsExecuted = specialistResult.stepsExecuted;

@@ -94,3 +94,22 @@ export function reviewCaseRcaCauseRequest(
     body: JSON.stringify({ decision, justification, validation_version_id })
   });
 }
+
+export function generateActionPlanRequest(caseId, { rca_version, run_type = 'initial' } = {}) {
+  return apiRequest(`/cases/${caseId}/action-plans/generate`, {
+    method: 'POST',
+    body: JSON.stringify({ rca_version, run_type })
+  });
+}
+
+export function listCaseActionPlansRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/action-plans`);
+}
+
+export function getCaseActionPlanRequest(caseId, planId) {
+  return apiRequest(`/cases/${caseId}/action-plans/${planId}`);
+}
+
+export function getCaseActionPlanVersionRequest(caseId, planId, version) {
+  return apiRequest(`/cases/${caseId}/action-plans/${planId}/versions/${version}`);
+}

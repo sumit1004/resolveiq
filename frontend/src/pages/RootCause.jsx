@@ -436,6 +436,11 @@ export function RootCause() {
             <Link to={`/investigations/${caseId}`} className="btn btn-secondary">
               Back to Investigation
             </Link>
+            {hasPermission('actions.view') && (
+              <Link to={`/actions/${caseId}`} className="btn btn-secondary">
+                Action Planner
+              </Link>
+            )}
             {hasPermission('investigation.run') && (
               <>
                 <Button variant="secondary" onClick={handleRunRca} disabled={running || validating}>

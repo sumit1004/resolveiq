@@ -77,6 +77,7 @@ npm install
 - [Phase 2 Completion Report](docs/phase-2-completion-report.md)
 - [Phase 3A Completion Report](docs/phase-3a-completion-report.md)
 - [Phase 3B Completion Report](docs/phase-3b-completion-report.md)
+- [Phase 3C Completion Report](docs/phase-3c-completion-report.md)
 
 ## Demo Execution (Synthetic MB-204 Workflow)
 
@@ -88,3 +89,4 @@ npm install
 6. Upload `demo-data/calibration.pdf` and click **Re-run Full Workflow** to verify adaptive re-investigation and preserved history.
 7. Open **Root Cause Analysis** (`/root-cause/:caseId`) and click **Generate RCA** to produce evidence-grounded Five Whys, 6M Fishbone, and Occurrence vs Escape cause candidates.
 8. Click **Validate Causes** to run independent Occurrence vs Escape validation & confidence calibration, then use **Mark Human Verified** / **Mark Human Rejected** (with mandatory justification) as Quality Manager.
+9. Open **Action Planner** (`/actions/:caseId`) and click **Generate Draft Plan** to produce evidence-grounded containment, corrective, preventive, escape-prevention, and verification recommendations.

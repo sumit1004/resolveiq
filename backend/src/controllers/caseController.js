@@ -2,6 +2,7 @@ import defaultOrchestrator from '../agents/orchestrator.js';
 import defaultActivityService from '../services/activityService.js';
 import defaultCaseService from '../services/caseService.js';
 import defaultInvestigationService from '../services/investigationService.js';
+import defaultActionPlanService from '../services/actionPlanService.js';
 import defaultRcaService from '../services/rcaService.js';
 import defaultRcaValidationService from '../services/rcaValidationService.js';
 import defaultTriageService from '../services/triageService.js';
@@ -14,7 +15,8 @@ export function createCaseController(
   orchestrator = defaultOrchestrator,
   investigationService = defaultInvestigationService,
   rcaService = defaultRcaService,
-  rcaValidationService = defaultRcaValidationService
+  rcaValidationService = defaultRcaValidationService,
+  actionPlanService = defaultActionPlanService
 ) {
   return {
     async createCase(req, res, next) {
@@ -345,6 +347,91 @@ export function createCaseController(
           statusCode: 201,
           message: 'Human root cause review recorded',
           data: result
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async generateCaseActionPlan(req, res, next) {
+      try {
+        const run = await orchestrator.executeAgentRun({
+          caseId: req.params.id,
+          agentName: 'action_planner',
+          runType: req.body?.run_type || 'initial',
+          actorUser: req.user,
+          rcaVersionNumber: req.body?.rca_version ? Number(req.body.rca_version) : null
+        });
+        const plan = run.output_json || null;
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Action plan generated',
+          data: { run, plan }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async listCaseActionPlans(req, res, next) {
+      try {
+        const plans = await actionPlanService.listActionPlans(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case action plans retrieved',
+          data: { plans }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseActionPlanById(req, res, next) {
+      try {
+        const plan = await actionPlanService.getActionPlanById(
+          req.params.id,
+          req.params.planId,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case action plan retrieved',
+          data: { plan }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async listCaseActionPlanVersions(req, res, next) {
+      try {
+        const versions = await actionPlanService.listPlanVersions(
+          req.params.id,
+          req.params.planId,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case action plan versions retrieved',
+          data: { versions }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseActionPlanVersion(req, res, next) {
+      try {
+        const version = await actionPlanService.getPlanVersion(
+          req.params.id,
+          req.params.planId,
+          req.params.version,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case action plan version retrieved',
+          data: { version }
         });
       } catch (error) {
         return next(error);

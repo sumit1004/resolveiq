@@ -1,6 +1,7 @@
 import { PERMISSIONS } from '../config/permissions.js';
 import { baseAgentResultSchema } from './schemas/commonSchemas.js';
 import { evidenceInvestigatorOutputSchema } from './schemas/investigationSchemas.js';
+import { actionPlannerOutputSchema } from './schemas/actionPlanSchemas.js';
 import { rcaOutputSchema } from './schemas/rcaSchemas.js';
 import { rcaValidationOutputSchema } from './schemas/rcaValidationSchemas.js';
 import { intakeTriageOutputSchema } from './schemas/triageSchemas.js';
@@ -10,6 +11,7 @@ export const AGENT_NAMES = Object.freeze({
   EVIDENCE_INVESTIGATOR: 'evidence_investigator',
   ROOT_CAUSE_PLANNER: 'root_cause_planner',
   ROOT_CAUSE_VALIDATOR: 'root_cause_validator',
+  ACTION_PLANNER: 'action_planner',
   EXECUTION_COMPLIANCE: 'execution_compliance'
 });
 
@@ -76,6 +78,17 @@ const REGISTERED_AGENTS = new Map([
       promptId: 'root_cause_validation',
       outputSchema: rcaValidationOutputSchema,
       requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
+      allowedTools: ['get_case_details', 'get_case_evidence', 'extract_file_data']
+    }
+  ],
+  [
+    AGENT_NAMES.ACTION_PLANNER,
+    {
+      name: AGENT_NAMES.ACTION_PLANNER,
+      displayName: 'Action Planner Agent',
+      promptId: 'action_planner',
+      outputSchema: actionPlannerOutputSchema,
+      requiredPermission: PERMISSIONS.ACTIONS_CREATE,
       allowedTools: ['get_case_details', 'get_case_evidence', 'extract_file_data']
     }
   ],

@@ -110,6 +110,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/actions/:caseId"
+          element={
+            <ProtectedRoute requiredPermission="actions.view">
+              <CorrectiveActions />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/approvals"
           element={
             <ProtectedRoute requiredPermission="actions.approve">
