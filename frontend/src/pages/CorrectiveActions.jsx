@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, Play, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Play, RefreshCw, RotateCcw, Send, XCircle } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer.jsx';
 import { Card } from '../components/common/Card.jsx';
 import { Button } from '../components/common/Button.jsx';
@@ -13,12 +13,16 @@ import { getCaseByIdRequest, listCasesRequest } from '../services/case.service.j
 import { listCaseEvidenceRequest } from '../services/evidence.service.js';
 import {
   generateActionPlanRequest,
+  getActionPlanApprovalHistoryRequest,
   getCaseActionPlanRequest,
   getCaseActionPlanVersionRequest,
   getCaseRcaRequest,
   getCaseRcaValidationRequest,
   getCaseRcaVersionRequest,
-  listCaseActionPlansRequest
+  listCaseActionPlansRequest,
+  reviewActionPlanRequest,
+  reviewCorrectiveActionRequest,
+  submitActionPlanForApprovalRequest
 } from '../services/agent.service.js';
 import { formatTimestamp } from '../utils/formatters.js';
 
@@ -40,8 +44,19 @@ function EvidenceLinks({ refs, fileNameById, label }) {
   );
 }
 
-function ActionCard({ action, causeById, fileNameById }) {
+function ActionCard({
+  action,
+  causeById,
+  fileNameById,
+  canReviewAction,
+  justificationValue,
+  onJustificationChange,
+  onReviewAction,
+  submittingId
+}) {
   const sourceCause = causeById.get(action.sourceCauseId);
+  const isBusy = submittingId === action.id;
+
   return (
     <div
       style={{
@@ -107,9 +122,44 @@ function ActionCard({ action, causeById, fileNameById }) {
               ? ` | Sample/Period: ${action.verification.observationPeriodOrSample}`
               : ''}
           </div>
-          <div>
-            <strong>Failure Condition:</strong> {action.verification.failureCondition} |{' '}
-            <strong>Escalation:</strong> {action.verification.escalationRecommendation}
+        </div>
+      )}
+
+      {canReviewAction && action.status === 'pending_approval' && (
+        <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '8px', marginTop: '4px' }}>
+          <textarea
+            className="form-control"
+            rows={2}
+            placeholder="Mandatory justification (min 10 chars) to approve, reject, or request changes on this action..."
+            value={justificationValue}
+            onChange={(e) => onJustificationChange(action.id, e.target.value)}
+            disabled={isBusy}
+          />
+          <div style={{ display: 'flex', gap: '8px', marginTop: '6px', flexWrap: 'wrap' }}>
+            <Button
+              variant="primary"
+              disabled={isBusy || (justificationValue || '').trim().length < 10}
+              onClick={() => onReviewAction(action.id, 'approved')}
+            >
+              <CheckCircle2 size={14} />
+              <span>Approve</span>
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={isBusy || (justificationValue || '').trim().length < 10}
+              onClick={() => onReviewAction(action.id, 'changes_requested')}
+            >
+              <RotateCcw size={14} />
+              <span>Request Changes</span>
+            </Button>
+            <Button
+              variant="danger"
+              disabled={isBusy || (justificationValue || '').trim().length < 10}
+              onClick={() => onReviewAction(action.id, 'rejected')}
+            >
+              <XCircle size={14} />
+              <span>Reject</span>
+            </Button>
           </div>
         </div>
       )}
@@ -120,7 +170,7 @@ function ActionCard({ action, causeById, fileNameById }) {
 export function CorrectiveActions() {
   const { caseId } = useParams();
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
   const { addToast } = useToast();
 
   const [casesList, setCasesList] = useState([]);
@@ -133,8 +183,13 @@ export function CorrectiveActions() {
   const [plans, setPlans] = useState([]);
   const [activePlan, setActivePlan] = useState(null);
   const [activePlanVersion, setActivePlanVersion] = useState(null);
+  const [approvalHistory, setApprovalHistory] = useState([]);
+  const [planJustification, setPlanJustification] = useState('');
+  const [actionJustifications, setActionJustifications] = useState({});
+  const [submittingId, setSubmittingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [submittingPlan, setSubmittingPlan] = useState(false);
   const [error, setError] = useState('');
 
   const fileNameById = useMemo(() => {
@@ -142,6 +197,17 @@ export function CorrectiveActions() {
     for (const f of evidenceFiles) map.set(f.id, f.original_filename);
     return map;
   }, [evidenceFiles]);
+
+  const loadPlanDetails = useCallback(async (targetCaseId, planId) => {
+    const [detailRes, histRes] = await Promise.all([
+      getCaseActionPlanRequest(targetCaseId, planId),
+      getActionPlanApprovalHistoryRequest(targetCaseId, planId)
+    ]);
+    const fullPlan = detailRes.data?.plan || null;
+    setActivePlan(fullPlan);
+    setActivePlanVersion(fullPlan?.latestVersion || null);
+    setApprovalHistory(histRes.data?.history || []);
+  }, []);
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -178,20 +244,18 @@ export function CorrectiveActions() {
       const loadedPlans = plansRes.data?.plans || [];
       setPlans(loadedPlans);
       if (loadedPlans.length > 0) {
-        const detailRes = await getCaseActionPlanRequest(caseId, loadedPlans[0].id);
-        const fullPlan = detailRes.data?.plan || null;
-        setActivePlan(fullPlan);
-        setActivePlanVersion(fullPlan?.latestVersion || null);
+        await loadPlanDetails(caseId, loadedPlans[0].id);
       } else {
         setActivePlan(null);
         setActivePlanVersion(null);
+        setApprovalHistory([]);
       }
     } catch (err) {
       setError(err.message || 'Failed to load Action Planner workspace.');
     } finally {
       setLoading(false);
     }
-  }, [caseId]);
+  }, [caseId, loadPlanDetails]);
 
   useEffect(() => {
     loadWorkspace();
@@ -204,18 +268,16 @@ export function CorrectiveActions() {
       getCaseRcaVersionRequest(caseId, versionNum),
       getCaseRcaValidationRequest(caseId, versionNum).catch(() => null)
     ]);
-    const rcaObj = rcaVerRes.data?.version || null;
-    setActiveRca(rcaObj);
+    setActiveRca(rcaVerRes.data?.version || null);
     setValidationState(valRes?.data || null);
 
     const matchingPlan = plans.find((p) => p.rcaVersionNumber === Number(versionNum));
     if (matchingPlan) {
-      const detailRes = await getCaseActionPlanRequest(caseId, matchingPlan.id);
-      setActivePlan(detailRes.data?.plan || null);
-      setActivePlanVersion(detailRes.data?.plan?.latestVersion || null);
+      await loadPlanDetails(caseId, matchingPlan.id);
     } else {
       setActivePlan(null);
       setActivePlanVersion(null);
+      setApprovalHistory([]);
     }
   };
 
@@ -228,15 +290,15 @@ export function CorrectiveActions() {
   const handleGeneratePlan = async () => {
     if (!caseId) return;
     setGenerating(true);
-    setError('');
     try {
       const res = await generateActionPlanRequest(caseId, {
         rca_version: selectedRcaVersion || undefined,
         run_type: activePlan ? 'reinvestigation' : 'initial'
       });
       const generatedPlan = res.data?.plan || null;
-      setActivePlan(generatedPlan);
-      setActivePlanVersion(generatedPlan?.latestVersion || null);
+      if (generatedPlan?.id) {
+        await loadPlanDetails(caseId, generatedPlan.id);
+      }
       const plansRes = await listCaseActionPlansRequest(caseId);
       setPlans(plansRes.data?.plans || []);
       addToast({
@@ -248,13 +310,72 @@ export function CorrectiveActions() {
         variant: generatedPlan?.planStatus === 'insufficient_evidence' ? 'warning' : 'success'
       });
     } catch (err) {
-      addToast({
-        title: 'Action Plan Generation Failed',
-        message: err.message || 'Unable to generate action plan.',
-        variant: 'error'
-      });
+      addToast({ title: 'Generation Failed', message: err.message, variant: 'error' });
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleSubmitForApproval = async () => {
+    if (!caseId || !activePlan?.id) return;
+    setSubmittingPlan(true);
+    try {
+      await submitActionPlanForApprovalRequest(caseId, activePlan.id);
+      await loadPlanDetails(caseId, activePlan.id);
+      addToast({
+        title: 'Submitted for Approval',
+        message: `Action plan v${activePlan.currentVersionNumber} is now awaiting human approval.`,
+        variant: 'success'
+      });
+    } catch (err) {
+      addToast({ title: 'Submission Failed', message: err.message, variant: 'error' });
+    } finally {
+      setSubmittingPlan(false);
+    }
+  };
+
+  const handlePlanReview = async (decision) => {
+    if (!caseId || !activePlan?.id) return;
+    if (decision !== 'changes_requested' && !window.confirm(`Confirm marking this action plan as "${decision}"?`)) {
+      return;
+    }
+    setSubmittingPlan(true);
+    try {
+      await reviewActionPlanRequest(caseId, activePlan.id, {
+        decision,
+        justification: planJustification.trim(),
+        plan_version: activePlan.currentVersionNumber
+      });
+      setPlanJustification('');
+      await loadPlanDetails(caseId, activePlan.id);
+      addToast({ title: 'Plan Review Recorded', message: `Action plan marked as ${decision}.`, variant: 'success' });
+    } catch (err) {
+      addToast({ title: 'Review Failed', message: err.message, variant: 'error' });
+    } finally {
+      setSubmittingPlan(false);
+    }
+  };
+
+  const handleActionReview = async (actionId, decision) => {
+    if (!caseId || !activePlan?.id) return;
+    const justification = (actionJustifications[actionId] || '').trim();
+    if (decision !== 'changes_requested' && !window.confirm(`Confirm marking this action as "${decision}"?`)) {
+      return;
+    }
+    setSubmittingId(actionId);
+    try {
+      await reviewCorrectiveActionRequest(caseId, actionId, {
+        decision,
+        justification,
+        plan_version: activePlan.currentVersionNumber
+      });
+      setActionJustifications((prev) => ({ ...prev, [actionId]: '' }));
+      await loadPlanDetails(caseId, activePlan.id);
+      addToast({ title: 'Action Review Recorded', message: `Action marked as ${decision}.`, variant: 'success' });
+    } catch (err) {
+      addToast({ title: 'Action Review Failed', message: err.message, variant: 'error' });
+    } finally {
+      setSubmittingId(null);
     }
   };
 
@@ -279,10 +400,15 @@ export function CorrectiveActions() {
   const preventiveActions = actions.filter((a) => a.actionType === 'preventive');
   const escapeActions = actions.filter((a) => a.actionType === 'escape_prevention');
 
+  const isViewingCurrentVersion =
+    activePlan && activePlanVersion && Number(activePlan.currentVersionNumber) === Number(activePlanVersion.versionNumber);
+  const canApprove = hasPermission('actions.approve') && isViewingCurrentVersion;
+  const isPlanCreator = Boolean(activePlan?.createdBy && user?.id && activePlan.createdBy === user.id);
+
   return (
     <PageContainer
-      title={caseRecord ? `Action Planner — ${caseRecord.case_number}` : 'Corrective & Preventive Action Planner'}
-      subtitle="Draft containment, corrective, preventive, escape-prevention, and verification plans grounded in validated RCA."
+      title={caseRecord ? `Action Planner & Approvals — ${caseRecord.case_number}` : 'Corrective & Preventive Action Planner'}
+      subtitle="Draft CAPA planning, human-in-the-loop approval governance, and immutable revision history."
       breadcrumbs={[
         { label: 'Overview', to: '/' },
         { label: 'Complaints', to: '/complaints' },
@@ -291,7 +417,7 @@ export function CorrectiveActions() {
       actions={
         caseId && (
           <>
-            <Button variant="secondary" onClick={loadWorkspace} disabled={loading || generating}>
+            <Button variant="secondary" onClick={loadWorkspace} disabled={loading || generating || submittingPlan}>
               <RefreshCw size={15} />
               <span>Refresh</span>
             </Button>
@@ -299,10 +425,18 @@ export function CorrectiveActions() {
               Back to Root Cause
             </Link>
             {hasPermission('actions.create') && (
-              <Button variant="primary" onClick={handleGeneratePlan} disabled={generating || !activeRca}>
-                <Play size={15} />
-                <span>{generating ? 'Planning...' : activePlan ? 'Regenerate Draft Plan' : 'Generate Draft Plan'}</span>
-              </Button>
+              <>
+                <Button variant="secondary" onClick={handleGeneratePlan} disabled={generating || !activeRca}>
+                  <Play size={15} />
+                  <span>{generating ? 'Planning...' : activePlan ? 'Regenerate Draft Plan' : 'Generate Draft Plan'}</span>
+                </Button>
+                {activePlan?.planStatus === 'draft' && (
+                  <Button variant="primary" onClick={handleSubmitForApproval} disabled={submittingPlan}>
+                    <Send size={15} />
+                    <span>{submittingPlan ? 'Submitting...' : 'Submit for Approval'}</span>
+                  </Button>
+                )}
+              </>
             )}
           </>
         )
@@ -313,10 +447,7 @@ export function CorrectiveActions() {
       ) : !caseId ? (
         <Card title="Select a Case for Action Planning">
           {casesList.length === 0 ? (
-            <EmptyState
-              title="No complaint cases available"
-              description="Create a complaint case and complete RCA before generating an action plan."
-            />
+            <EmptyState title="No complaint cases available" description="Create a case and complete RCA first." />
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {casesList.map((c) => (
@@ -348,16 +479,11 @@ export function CorrectiveActions() {
       ) : error ? (
         <Card title="Action Planner Error">
           <p style={{ color: 'var(--color-danger)' }}>{error}</p>
-          <Button variant="secondary" onClick={loadWorkspace}>
-            Retry
-          </Button>
+          <Button variant="secondary" onClick={loadWorkspace}>Retry</Button>
         </Card>
       ) : !activeRca ? (
         <Card title="RCA Required">
-          <EmptyState
-            title="No Root Cause Analysis found for this case"
-            description="Generate an RCA (and optionally validate causes) before creating an action plan."
-          />
+          <EmptyState title="No Root Cause Analysis found" description="Generate an RCA before creating an action plan." />
         </Card>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
@@ -387,8 +513,7 @@ export function CorrectiveActions() {
                   const val = validationByCauseId.get(c.id);
                   return (
                     <div key={c.id} style={{ marginTop: '6px' }}>
-                      <span>{c.title}</span>{' '}
-                      <StatusBadge status={val ? val.validationStatus : c.validationStatus} />
+                      <span>{c.title}</span> <StatusBadge status={val ? val.validationStatus : c.validationStatus} />
                     </div>
                   );
                 })}
@@ -399,8 +524,7 @@ export function CorrectiveActions() {
                   const val = validationByCauseId.get(c.id);
                   return (
                     <div key={c.id} style={{ marginTop: '6px' }}>
-                      <span>{c.title}</span>{' '}
-                      <StatusBadge status={val ? val.validationStatus : c.validationStatus} />
+                      <span>{c.title}</span> <StatusBadge status={val ? val.validationStatus : c.validationStatus} />
                     </div>
                   );
                 })}
@@ -410,19 +534,27 @@ export function CorrectiveActions() {
 
           {!activePlanVersion ? (
             <Card title="No Action Plan Generated Yet">
-              <EmptyState
-                title="Draft action plan not generated"
-                description="Click Generate Draft Plan to create evidence-grounded containment, corrective, preventive, and escape-prevention recommendations."
-              />
+              <EmptyState title="Draft action plan not generated" description="Click Generate Draft Plan to create recommendations." />
             </Card>
           ) : (
             <>
+              {activePlan?.isRcaOutdated && (
+                <Card>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--color-danger)' }}>
+                    <AlertTriangle size={18} />
+                    <strong>
+                      Outdated RCA Warning: This action plan references RCA v{activePlan.rcaVersionNumber}, which has been superseded by a newer RCA version.
+                    </strong>
+                  </div>
+                </Card>
+              )}
+
               {activePlanVersion.isDraftOnly && (
                 <Card>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--color-warning)' }}>
                     <AlertTriangle size={18} />
                     <strong>
-                      DRAFT RECOMMENDATIONS ONLY — AI-generated actions are not approved, assigned, or executed. Human approval belongs to Phase 3D.
+                      DRAFT RECOMMENDATIONS — Actions require explicit human approval before execution.
                     </strong>
                   </div>
                 </Card>
@@ -451,17 +583,59 @@ export function CorrectiveActions() {
                 }
               >
                 <p style={{ marginBottom: '6px' }}>{activePlanVersion.planSummary}</p>
+                {activePlanVersion.changeSummary && (
+                  <p className="form-hint" style={{ marginBottom: '6px' }}>
+                    <strong>Revision Note:</strong> {activePlanVersion.changeSummary}
+                  </p>
+                )}
                 <p className="form-hint" style={{ marginBottom: '8px' }}>
                   <strong>Eligibility:</strong> {activePlanVersion.eligibility?.reason}
                 </p>
-                {activePlanVersion.missingInformation?.length > 0 && (
-                  <div>
-                    <strong>Missing Information:</strong>
-                    <ul style={{ marginTop: '4px', paddingLeft: '18px' }}>
-                      {activePlanVersion.missingInformation.map((m, idx) => (
-                        <li key={idx}>{m}</li>
-                      ))}
-                    </ul>
+
+                {canApprove && ['pending_approval', 'partially_approved'].includes(activePlanVersion.planStatus) && (
+                  <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '10px', marginTop: '10px' }}>
+                    <strong>Plan-Level Governance Review</strong>
+                    {isPlanCreator && (
+                      <p className="form-hint" style={{ color: 'var(--color-warning)', margin: '4px 0' }}>
+                        Self-approval policy: as the creator of this plan, another authorized reviewer must approve it (you may still reject or request changes).
+                      </p>
+                    )}
+                    <textarea
+                      className="form-control"
+                      rows={2}
+                      placeholder="Mandatory justification (min 10 characters) for plan-level decision..."
+                      value={planJustification}
+                      onChange={(e) => setPlanJustification(e.target.value)}
+                      disabled={submittingPlan}
+                    />
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
+                      {!isPlanCreator && (
+                        <Button
+                          variant="primary"
+                          disabled={submittingPlan || planJustification.trim().length < 10}
+                          onClick={() => handlePlanReview('approved')}
+                        >
+                          <CheckCircle2 size={14} />
+                          <span>Approve Entire Plan</span>
+                        </Button>
+                      )}
+                      <Button
+                        variant="secondary"
+                        disabled={submittingPlan || planJustification.trim().length < 10}
+                        onClick={() => handlePlanReview('changes_requested')}
+                      >
+                        <RotateCcw size={14} />
+                        <span>Request Changes (New Draft)</span>
+                      </Button>
+                      <Button
+                        variant="danger"
+                        disabled={submittingPlan || planJustification.trim().length < 10}
+                        onClick={() => handlePlanReview('rejected')}
+                      >
+                        <XCircle size={14} />
+                        <span>Reject Plan</span>
+                      </Button>
+                    </div>
                   </div>
                 )}
               </Card>
@@ -472,7 +646,17 @@ export function CorrectiveActions() {
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     {containmentActions.map((a) => (
-                      <ActionCard key={a.id} action={a} causeById={causeById} fileNameById={fileNameById} />
+                      <ActionCard
+                        key={a.id}
+                        action={a}
+                        causeById={causeById}
+                        fileNameById={fileNameById}
+                        canReviewAction={canApprove}
+                        justificationValue={actionJustifications[a.id] || ''}
+                        onJustificationChange={(id, val) => setActionJustifications((p) => ({ ...p, [id]: val }))}
+                        onReviewAction={handleActionReview}
+                        submittingId={submittingId}
+                      />
                     ))}
                   </div>
                 )}
@@ -485,7 +669,17 @@ export function CorrectiveActions() {
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       {correctiveActions.map((a) => (
-                        <ActionCard key={a.id} action={a} causeById={causeById} fileNameById={fileNameById} />
+                        <ActionCard
+                          key={a.id}
+                          action={a}
+                          causeById={causeById}
+                          fileNameById={fileNameById}
+                          canReviewAction={canApprove}
+                          justificationValue={actionJustifications[a.id] || ''}
+                          onJustificationChange={(id, val) => setActionJustifications((p) => ({ ...p, [id]: val }))}
+                          onReviewAction={handleActionReview}
+                          submittingId={submittingId}
+                        />
                       ))}
                     </div>
                   )}
@@ -497,7 +691,17 @@ export function CorrectiveActions() {
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       {escapeActions.map((a) => (
-                        <ActionCard key={a.id} action={a} causeById={causeById} fileNameById={fileNameById} />
+                        <ActionCard
+                          key={a.id}
+                          action={a}
+                          causeById={causeById}
+                          fileNameById={fileNameById}
+                          canReviewAction={canApprove}
+                          justificationValue={actionJustifications[a.id] || ''}
+                          onJustificationChange={(id, val) => setActionJustifications((p) => ({ ...p, [id]: val }))}
+                          onReviewAction={handleActionReview}
+                          submittingId={submittingId}
+                        />
                       ))}
                     </div>
                   )}
@@ -510,42 +714,84 @@ export function CorrectiveActions() {
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     {preventiveActions.map((a) => (
-                      <ActionCard key={a.id} action={a} causeById={causeById} fileNameById={fileNameById} />
+                      <ActionCard
+                        key={a.id}
+                        action={a}
+                        causeById={causeById}
+                        fileNameById={fileNameById}
+                        canReviewAction={canApprove}
+                        justificationValue={actionJustifications[a.id] || ''}
+                        onJustificationChange={(id, val) => setActionJustifications((p) => ({ ...p, [id]: val }))}
+                        onReviewAction={handleActionReview}
+                        submittingId={submittingId}
+                      />
                     ))}
                   </div>
                 )}
               </Card>
 
-              <Card title="Plan Version History">
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {(activePlan?.versions || []).map((pv) => (
-                    <div
-                      key={pv.id}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '8px 12px',
-                        border: '1px solid var(--color-border)',
-                        borderRadius: 'var(--radius-sm)'
-                      }}
-                    >
-                      <div>
-                        <strong>v{pv.versionNumber}</strong> — {pv.planStatus} ({pv.isDraftOnly ? 'DRAFT' : 'Verified Basis'})
-                        <div className="form-hint" style={{ marginBottom: 0 }}>
-                          {formatTimestamp(pv.createdAt)}
+              <div className="grid-2col">
+                <Card title="Approval History Timeline">
+                  {approvalHistory.length === 0 ? (
+                    <EmptyState title="No approval decisions recorded" description="Human review decisions will appear here." />
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {approvalHistory.map((h) => (
+                        <div
+                          key={h.id}
+                          style={{
+                            border: '1px solid var(--color-border)',
+                            borderRadius: 'var(--radius-sm)',
+                            padding: '8px 10px'
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <strong>
+                              {h.entityType === 'action_plan' ? 'Action Plan' : 'Action'} (v{h.planVersionNumber})
+                            </strong>
+                            <StatusBadge status={h.decision} />
+                          </div>
+                          <p style={{ margin: '4px 0', fontSize: '0.9rem' }}>{h.justification}</p>
+                          <div className="form-hint" style={{ marginBottom: 0 }}>
+                            {h.reviewerName || h.reviewerUserId} ({h.reviewerRole || 'reviewer'}) · {h.previousStatus} → {h.newStatus} · {formatTimestamp(h.createdAt)}
+                          </div>
                         </div>
-                      </div>
-                      <Button
-                        variant={activePlanVersion.versionNumber === pv.versionNumber ? 'primary' : 'secondary'}
-                        onClick={() => handleSelectPlanVersion(pv.versionNumber)}
-                      >
-                        {activePlanVersion.versionNumber === pv.versionNumber ? 'Viewing' : 'View Version'}
-                      </Button>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </Card>
+                  )}
+                </Card>
+
+                <Card title="Plan Version History">
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {(activePlan?.versions || []).map((pv) => (
+                      <div
+                        key={pv.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '8px 12px',
+                          border: '1px solid var(--color-border)',
+                          borderRadius: 'var(--radius-sm)'
+                        }}
+                      >
+                        <div>
+                          <strong>v{pv.versionNumber}</strong> — {pv.planStatus} ({pv.isDraftOnly ? 'DRAFT' : 'Approved'})
+                          <div className="form-hint" style={{ marginBottom: 0 }}>
+                            {formatTimestamp(pv.createdAt)}
+                          </div>
+                        </div>
+                        <Button
+                          variant={activePlanVersion.versionNumber === pv.versionNumber ? 'primary' : 'secondary'}
+                          onClick={() => handleSelectPlanVersion(pv.versionNumber)}
+                        >
+                          {activePlanVersion.versionNumber === pv.versionNumber ? 'Viewing' : 'View Version'}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              </div>
             </>
           )}
         </div>

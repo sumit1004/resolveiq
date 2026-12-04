@@ -10,6 +10,10 @@ import { requireCsrf } from '../middleware/csrf.js';
 import { handleEvidenceUpload as defaultUploadMiddleware } from '../middleware/upload.js';
 import { validateRequest } from '../middleware/validate.js';
 import {
+  actionReviewBodySchema,
+  caseActionParamSchema
+} from '../agents/schemas/actionApprovalSchemas.js';
+import {
   generateActionPlanBodySchema,
   planIdParamSchema,
   planVersionParamSchema
@@ -220,6 +224,44 @@ export function createCaseRoutes({
     requirePermission(PERMISSIONS.ACTIONS_VIEW),
     validateRequest({ params: planVersionParamSchema }),
     caseController.getCaseActionPlanVersion
+  );
+
+  router.post(
+    '/:id/action-plans/:planId/submit-for-approval',
+    requireCsrf,
+    requirePermission(PERMISSIONS.ACTIONS_CREATE),
+    validateRequest({ params: planIdParamSchema }),
+    caseController.submitActionPlanForApproval
+  );
+
+  router.post(
+    '/:id/action-plans/:planId/review',
+    requireCsrf,
+    requirePermission(PERMISSIONS.ACTIONS_APPROVE),
+    validateRequest({ params: planIdParamSchema, body: actionReviewBodySchema }),
+    caseController.reviewActionPlan
+  );
+
+  router.post(
+    '/:id/actions/:actionId/review',
+    requireCsrf,
+    requirePermission(PERMISSIONS.ACTIONS_APPROVE),
+    validateRequest({ params: caseActionParamSchema, body: actionReviewBodySchema }),
+    caseController.reviewCorrectiveAction
+  );
+
+  router.get(
+    '/:id/action-plans/:planId/approval-history',
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: planIdParamSchema }),
+    caseController.getActionPlanApprovalHistory
+  );
+
+  router.get(
+    '/:id/pending-approvals',
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.listCasePendingApprovals
   );
 
   router.post(

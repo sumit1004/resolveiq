@@ -113,3 +113,36 @@ export function getCaseActionPlanRequest(caseId, planId) {
 export function getCaseActionPlanVersionRequest(caseId, planId, version) {
   return apiRequest(`/cases/${caseId}/action-plans/${planId}/versions/${version}`);
 }
+
+export function submitActionPlanForApprovalRequest(caseId, planId) {
+  return apiRequest(`/cases/${caseId}/action-plans/${planId}/submit-for-approval`, {
+    method: 'POST',
+    body: JSON.stringify({})
+  });
+}
+
+export function reviewActionPlanRequest(caseId, planId, { decision, justification, plan_version }) {
+  return apiRequest(`/cases/${caseId}/action-plans/${planId}/review`, {
+    method: 'POST',
+    body: JSON.stringify({ decision, justification, plan_version })
+  });
+}
+
+export function reviewCorrectiveActionRequest(
+  caseId,
+  actionId,
+  { decision, justification, plan_version }
+) {
+  return apiRequest(`/cases/${caseId}/actions/${actionId}/review`, {
+    method: 'POST',
+    body: JSON.stringify({ decision, justification, plan_version })
+  });
+}
+
+export function getActionPlanApprovalHistoryRequest(caseId, planId) {
+  return apiRequest(`/cases/${caseId}/action-plans/${planId}/approval-history`);
+}
+
+export function listCasePendingApprovalsRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/pending-approvals`);
+}

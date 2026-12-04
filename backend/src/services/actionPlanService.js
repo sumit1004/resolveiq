@@ -167,6 +167,7 @@ export function createActionPlanService(
       missingInformation: parseJsonField(versionRow.missing_information_json, []),
       assumptions: parseJsonField(versionRow.assumptions_json, []),
       limitations: parseJsonField(versionRow.limitations_json, []),
+      changeSummary: versionRow.change_summary || null,
       actions,
       createdBy: versionRow.created_by,
       createdAt: versionRow.created_at
@@ -530,6 +531,9 @@ export function createActionPlanService(
         [caseId]
       );
 
+      const rcaState = await rcaService.getLatestRca(caseId, actorUser);
+      const latestRcaVersionNumber = rcaState.latestVersion?.versionNumber || 0;
+
       const plans = [];
       for (const row of rows) {
         const [verRows] = await db.query(
@@ -544,12 +548,15 @@ export function createActionPlanService(
           caseId: row.case_id,
           rcaVersionId: row.rca_version_id,
           rcaVersionNumber: Number(row.rca_version_number),
+          isRcaOutdated:
+            latestRcaVersionNumber > 0 && Number(row.rca_version_number) < latestRcaVersionNumber,
           validationVersionId: row.validation_version_id,
           currentVersionNumber: Number(row.current_version_number),
           planStatus: row.plan_status,
           isDraftOnly: Boolean(row.is_draft_only),
           eligibility: parseJsonField(row.eligibility_json, {}),
           generationSummary: row.generation_summary,
+          createdBy: row.created_by,
           createdAt: row.created_at,
           updatedAt: row.updated_at,
           latestVersion
@@ -573,6 +580,8 @@ export function createActionPlanService(
         });
       }
       const row = rows[0];
+      const rcaState = await rcaService.getLatestRca(caseId, actorUser);
+      const latestRcaVersionNumber = rcaState.latestVersion?.versionNumber || 0;
       const versions = await this.listPlanVersions(caseId, planId, actorUser);
       const latestVersion = await this.getPlanVersion(
         caseId,
@@ -585,12 +594,15 @@ export function createActionPlanService(
         caseId: row.case_id,
         rcaVersionId: row.rca_version_id,
         rcaVersionNumber: Number(row.rca_version_number),
+        isRcaOutdated:
+          latestRcaVersionNumber > 0 && Number(row.rca_version_number) < latestRcaVersionNumber,
         validationVersionId: row.validation_version_id,
         currentVersionNumber: Number(row.current_version_number),
         planStatus: row.plan_status,
         isDraftOnly: Boolean(row.is_draft_only),
         eligibility: parseJsonField(row.eligibility_json, {}),
         generationSummary: row.generation_summary,
+        createdBy: row.created_by,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
         latestVersion,

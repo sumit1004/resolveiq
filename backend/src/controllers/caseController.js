@@ -2,6 +2,7 @@ import defaultOrchestrator from '../agents/orchestrator.js';
 import defaultActivityService from '../services/activityService.js';
 import defaultCaseService from '../services/caseService.js';
 import defaultInvestigationService from '../services/investigationService.js';
+import defaultActionApprovalService from '../services/actionApprovalService.js';
 import defaultActionPlanService from '../services/actionPlanService.js';
 import defaultRcaService from '../services/rcaService.js';
 import defaultRcaValidationService from '../services/rcaValidationService.js';
@@ -16,7 +17,8 @@ export function createCaseController(
   investigationService = defaultInvestigationService,
   rcaService = defaultRcaService,
   rcaValidationService = defaultRcaValidationService,
-  actionPlanService = defaultActionPlanService
+  actionPlanService = defaultActionPlanService,
+  actionApprovalService = defaultActionApprovalService
 ) {
   return {
     async createCase(req, res, next) {
@@ -432,6 +434,96 @@ export function createCaseController(
           statusCode: 200,
           message: 'Case action plan version retrieved',
           data: { version }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async submitActionPlanForApproval(req, res, next) {
+      try {
+        const plan = await actionApprovalService.submitPlanForApproval({
+          caseId: req.params.id,
+          planId: req.params.planId,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Action plan submitted for approval',
+          data: { plan }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async reviewActionPlan(req, res, next) {
+      try {
+        const plan = await actionApprovalService.reviewPlan({
+          caseId: req.params.id,
+          planId: req.params.planId,
+          decision: req.body.decision,
+          justification: req.body.justification,
+          planVersion: req.body.plan_version ?? null,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: `Action plan ${req.body.decision}`,
+          data: { plan }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async reviewCorrectiveAction(req, res, next) {
+      try {
+        const plan = await actionApprovalService.reviewAction({
+          caseId: req.params.id,
+          actionId: req.params.actionId,
+          decision: req.body.decision,
+          justification: req.body.justification,
+          planVersion: req.body.plan_version ?? null,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: `Corrective action ${req.body.decision}`,
+          data: { plan }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getActionPlanApprovalHistory(req, res, next) {
+      try {
+        const history = await actionApprovalService.getApprovalHistory(
+          req.params.id,
+          req.params.planId,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Approval history retrieved',
+          data: { history }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async listCasePendingApprovals(req, res, next) {
+      try {
+        const pendingPlans = await actionApprovalService.listPendingApprovals(
+          req.params.id,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Pending approvals retrieved',
+          data: { pendingPlans }
         });
       } catch (error) {
         return next(error);
