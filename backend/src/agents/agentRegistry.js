@@ -1,0 +1,70 @@
+import { PERMISSIONS } from '../config/permissions.js';
+import { baseAgentResultSchema } from './schemas/commonSchemas.js';
+
+export const AGENT_NAMES = Object.freeze({
+  INTAKE_TRIAGE: 'intake_triage',
+  EVIDENCE_INVESTIGATOR: 'evidence_investigator',
+  ROOT_CAUSE_PLANNER: 'root_cause_planner',
+  EXECUTION_COMPLIANCE: 'execution_compliance'
+});
+
+const REGISTERED_AGENTS = new Map([
+  [
+    AGENT_NAMES.INTAKE_TRIAGE,
+    {
+      name: AGENT_NAMES.INTAKE_TRIAGE,
+      displayName: 'Intake & Triage Agent',
+      promptId: 'complaint_understanding',
+      outputSchema: baseAgentResultSchema,
+      requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
+      allowedTools: ['get_case_snapshot', 'list_case_evidence_metadata']
+    }
+  ],
+  [
+    AGENT_NAMES.EVIDENCE_INVESTIGATOR,
+    {
+      name: AGENT_NAMES.EVIDENCE_INVESTIGATOR,
+      displayName: 'Evidence Investigator Agent',
+      promptId: 'evidence_analysis',
+      outputSchema: baseAgentResultSchema,
+      requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
+      allowedTools: ['get_case_snapshot', 'list_case_evidence_metadata']
+    }
+  ],
+  [
+    AGENT_NAMES.ROOT_CAUSE_PLANNER,
+    {
+      name: AGENT_NAMES.ROOT_CAUSE_PLANNER,
+      displayName: 'Root Cause & Action Planner Agent',
+      promptId: 'evidence_finding_extraction',
+      outputSchema: baseAgentResultSchema,
+      requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
+      allowedTools: ['get_case_snapshot', 'list_case_evidence_metadata']
+    }
+  ],
+  [
+    AGENT_NAMES.EXECUTION_COMPLIANCE,
+    {
+      name: AGENT_NAMES.EXECUTION_COMPLIANCE,
+      displayName: 'Execution & Compliance Agent',
+      promptId: 'missing_information_detection',
+      outputSchema: baseAgentResultSchema,
+      requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
+      allowedTools: ['get_case_snapshot', 'list_case_evidence_metadata']
+    }
+  ]
+]);
+
+export function getAgentDefinition(agentName) {
+  return REGISTERED_AGENTS.get(agentName) || null;
+}
+
+export function listRegisteredAgents() {
+  return [...REGISTERED_AGENTS.values()].map((a) => ({
+    name: a.name,
+    displayName: a.displayName,
+    promptId: a.promptId,
+    requiredPermission: a.requiredPermission,
+    allowedTools: [...a.allowedTools]
+  }));
+}

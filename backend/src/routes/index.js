@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import agentRoutes from './agentRoutes.js';
 import authRoutes from './authRoutes.js';
 import caseRoutes from './caseRoutes.js';
 import dashboardRoutes from './dashboardRoutes.js';
@@ -15,6 +16,7 @@ export function createApiRoutes(customRoutes = {}) {
   router.use('/cases', customRoutes.caseRoutes || caseRoutes);
   router.use('/evidence', customRoutes.evidenceRoutes || evidenceRoutes);
   router.use('/dashboard', customRoutes.dashboardRoutes || dashboardRoutes);
+  router.use('/agents', customRoutes.agentRoutes || agentRoutes);
 
   return router;
 }

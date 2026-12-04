@@ -71,4 +71,6 @@ npm install
 - [Architecture Overview](docs/architecture.md)
 - [Database Design](docs/database-design.md)
 - [API Conventions](docs/api-conventions.md)
+- [Tool Registry](docs/tool-registry.md)
+- [Backend & Gemini Setup](backend/README.md)
 - [Phase 1 Completion Report](docs/phase-1-completion-report.md)
