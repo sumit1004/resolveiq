@@ -2,6 +2,7 @@ import defaultOrchestrator from '../agents/orchestrator.js';
 import defaultActivityService from '../services/activityService.js';
 import defaultCaseService from '../services/caseService.js';
 import defaultInvestigationService from '../services/investigationService.js';
+import defaultRcaService from '../services/rcaService.js';
 import defaultTriageService from '../services/triageService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
@@ -10,7 +11,8 @@ export function createCaseController(
   activityService = defaultActivityService,
   triageService = defaultTriageService,
   orchestrator = defaultOrchestrator,
-  investigationService = defaultInvestigationService
+  investigationService = defaultInvestigationService,
+  rcaService = defaultRcaService
 ) {
   return {
     async createCase(req, res, next) {
@@ -200,6 +202,68 @@ export function createCaseController(
               ? 'Full Phase 2 investigation workflow completed'
               : 'Workflow paused: evidence extraction requires attention',
           data: result
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async runCaseRca(req, res, next) {
+      try {
+        const run = await orchestrator.executeAgentRun({
+          caseId: req.params.id,
+          agentName: 'root_cause_planner',
+          runType: req.body?.run_type || 'initial',
+          actorUser: req.user
+        });
+        const rca = await rcaService.getLatestRca(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Root Cause Analysis completed',
+          data: { run, ...rca }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseRca(req, res, next) {
+      try {
+        const rca = await rcaService.getLatestRca(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case RCA retrieved',
+          data: rca
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async listCaseRcaVersions(req, res, next) {
+      try {
+        const versions = await rcaService.listRcaVersions(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case RCA versions retrieved',
+          data: { versions }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseRcaVersion(req, res, next) {
+      try {
+        const version = await rcaService.getRcaVersion(
+          req.params.id,
+          req.params.version,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case RCA version retrieved',
+          data: { version }
         });
       } catch (error) {
         return next(error);

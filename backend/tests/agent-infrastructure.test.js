@@ -436,12 +436,12 @@ describe('Phase 2A AI Foundation & Agent Infrastructure', () => {
     });
     assert.equal(pmStart.status, 403);
 
-    // QM runs root_cause_planner (Phase 2A foundation flow) successfully
+    // QM runs execution_compliance (Phase 2A foundation flow) successfully
     mockProviderMode = 'success';
     const startRes = await fetch(`${baseUrl}/agents/runs`, {
       method: 'POST',
       headers: { Cookie: qm.cookie, 'X-CSRF-Token': qm.csrf, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ case_id: caseId, agent_name: 'root_cause_planner' })
+      body: JSON.stringify({ case_id: caseId, agent_name: 'execution_compliance' })
     });
     assert.equal(startRes.status, 201);
     const run = (await startRes.json()).data.run;
@@ -478,7 +478,9 @@ describe('Phase 2A AI Foundation & Agent Infrastructure', () => {
       body: JSON.stringify({ case_id: caseId, agent_name: 'execution_compliance' })
     });
     assert.equal(failRes.status, 429);
-    const failedRun = [...db.agentRuns.values()].find((r) => r.agent_name === 'execution_compliance');
+    const failedRun = [...db.agentRuns.values()].find(
+      (r) => r.agent_name === 'execution_compliance' && r.status === 'failed'
+    );
     assert.equal(failedRun.status, 'failed');
     assert.equal(failedRun.error_code, 'PROVIDER_RATE_LIMITED');
 

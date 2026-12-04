@@ -1,6 +1,7 @@
 import { PERMISSIONS } from '../config/permissions.js';
 import { baseAgentResultSchema } from './schemas/commonSchemas.js';
 import { evidenceInvestigatorOutputSchema } from './schemas/investigationSchemas.js';
+import { rcaOutputSchema } from './schemas/rcaSchemas.js';
 import { intakeTriageOutputSchema } from './schemas/triageSchemas.js';
 
 export const AGENT_NAMES = Object.freeze({
@@ -58,11 +59,11 @@ const REGISTERED_AGENTS = new Map([
     AGENT_NAMES.ROOT_CAUSE_PLANNER,
     {
       name: AGENT_NAMES.ROOT_CAUSE_PLANNER,
-      displayName: 'Root Cause & Action Planner Agent',
-      promptId: 'evidence_finding_extraction',
-      outputSchema: baseAgentResultSchema,
+      displayName: 'Root Cause Analysis Agent',
+      promptId: 'root_cause_analysis',
+      outputSchema: rcaOutputSchema,
       requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
-      allowedTools: ['get_case_snapshot', 'list_case_evidence_metadata']
+      allowedTools: ['get_case_details', 'get_case_evidence', 'extract_file_data']
     }
   ],
   [

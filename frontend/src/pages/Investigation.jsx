@@ -128,6 +128,11 @@ export function Investigation() {
               <RefreshCw size={15} />
               <span>Refresh</span>
             </Button>
+            {hasPermission('rca.view') && (
+              <Link to={`/root-cause/${caseId}`} className="btn btn-secondary">
+                Root Cause Analysis
+              </Link>
+            )}
             {hasPermission('investigation.run') && (
               <>
                 <Button variant="secondary" onClick={handleRunInvestigation} disabled={running}>

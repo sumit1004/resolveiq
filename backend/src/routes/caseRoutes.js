@@ -14,6 +14,7 @@ import {
   caseIdParamSchema,
   createCaseSchema,
   listCasesQuerySchema,
+  rcaVersionParamSchema,
   updateCaseSchema,
   updateCaseStatusSchema
 } from '../validators/caseValidators.js';
@@ -117,6 +118,35 @@ export function createCaseRoutes({
     requirePermission(PERMISSIONS.INVESTIGATION_RUN),
     validateRequest({ params: caseIdParamSchema }),
     caseController.runFullWorkflow
+  );
+
+  router.post(
+    '/:id/rca',
+    requireCsrf,
+    requirePermission(PERMISSIONS.INVESTIGATION_RUN),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.runCaseRca
+  );
+
+  router.get(
+    '/:id/rca',
+    requirePermission(PERMISSIONS.RCA_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.getCaseRca
+  );
+
+  router.get(
+    '/:id/rca/versions',
+    requirePermission(PERMISSIONS.RCA_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.listCaseRcaVersions
+  );
+
+  router.get(
+    '/:id/rca/versions/:version',
+    requirePermission(PERMISSIONS.RCA_VIEW),
+    validateRequest({ params: rcaVersionParamSchema }),
+    caseController.getCaseRcaVersion
   );
 
   router.post(

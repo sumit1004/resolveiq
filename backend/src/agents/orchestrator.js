@@ -10,9 +10,11 @@ import defaultCaseService from '../services/caseService.js';
 import defaultEvidenceService from '../services/evidenceService.js';
 import defaultExtractionService from '../services/extractionService.js';
 import defaultInvestigationService from '../services/investigationService.js';
+import defaultRcaService from '../services/rcaService.js';
 import { executeWithStructuredRetry } from './schemas/commonSchemas.js';
 import { runEvidenceInvestigatorAgent } from './specialists/evidenceInvestigatorAgent.js';
 import { runIntakeTriageAgent } from './specialists/intakeTriageAgent.js';
+import { runRootCauseAgent } from './specialists/rootCauseAgent.js';
 import { createToolExecutor } from './tools/toolExecutor.js';
 import defaultToolRegistry from './tools/toolRegistry.js';
 
@@ -25,6 +27,7 @@ export function createOrchestrator({
   evidenceService = defaultEvidenceService,
   extractionService = defaultExtractionService,
   investigationService = defaultInvestigationService,
+  rcaService = defaultRcaService,
   maxSteps = env.AGENT_MAX_STEPS,
   maxToolCalls = env.AGENT_MAX_TOOL_CALLS
 } = {}) {
@@ -82,27 +85,45 @@ export function createOrchestrator({
       };
 
       try {
-        if (agentName === 'intake_triage' || agentName === 'evidence_investigator') {
-          const specialistResult =
-            agentName === 'intake_triage'
-              ? await runIntakeTriageAgent({
-                  runId,
-                  caseId,
-                  actorUser,
-                  toolExecutor,
-                  provider,
-                  checkLimits
-                })
-              : await runEvidenceInvestigatorAgent({
-                  runId,
-                  caseId,
-                  runType,
-                  actorUser,
-                  toolExecutor,
-                  provider,
-                  checkLimits,
-                  investigationService
-                });
+        if (
+          agentName === 'intake_triage' ||
+          agentName === 'evidence_investigator' ||
+          agentName === 'root_cause_planner'
+        ) {
+          let specialistResult;
+          if (agentName === 'intake_triage') {
+            specialistResult = await runIntakeTriageAgent({
+              runId,
+              caseId,
+              actorUser,
+              toolExecutor,
+              provider,
+              checkLimits
+            });
+          } else if (agentName === 'evidence_investigator') {
+            specialistResult = await runEvidenceInvestigatorAgent({
+              runId,
+              caseId,
+              runType,
+              actorUser,
+              toolExecutor,
+              provider,
+              checkLimits,
+              investigationService
+            });
+          } else {
+            specialistResult = await runRootCauseAgent({
+              runId,
+              caseId,
+              runType,
+              actorUser,
+              toolExecutor,
+              provider,
+              checkLimits,
+              investigationService,
+              rcaService
+            });
+          }
           stepsExecuted = specialistResult.stepsExecuted;
           toolCallsCount = specialistResult.toolCallsCount;
 

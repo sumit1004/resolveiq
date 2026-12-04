@@ -75,6 +75,7 @@ npm install
 - [Backend & Gemini Setup](backend/README.md)
 - [Phase 1 Completion Report](docs/phase-1-completion-report.md)
 - [Phase 2 Completion Report](docs/phase-2-completion-report.md)
+- [Phase 3A Completion Report](docs/phase-3a-completion-report.md)
 
 ## Demo Execution (Synthetic MB-204 Workflow)
 
@@ -84,3 +85,4 @@ npm install
 4. Upload synthetic fixtures from `demo-data/` (`complaint.pdf`, `inspection.csv`, `production.csv`).
 5. Click **Run Full Investigation** in the Investigation Workspace to execute Intake & Triage + Evidence Investigation.
 6. Upload `demo-data/calibration.pdf` and click **Re-run Full Workflow** to verify adaptive re-investigation and preserved history.
+7. Open **Root Cause Analysis** (`/root-cause/:caseId`) and click **Generate RCA** to produce evidence-grounded Five Whys, 6M Fishbone, and Occurrence vs Escape cause candidates.

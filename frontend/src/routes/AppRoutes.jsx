@@ -94,6 +94,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/root-cause/:caseId"
+          element={
+            <ProtectedRoute requiredPermission="rca.view">
+              <RootCause />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/actions"
           element={
             <ProtectedRoute requiredPermission="actions.view">

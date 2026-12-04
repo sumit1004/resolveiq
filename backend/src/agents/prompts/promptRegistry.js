@@ -120,6 +120,61 @@ Respond ONLY with JSON matching:
   "confidence": "low"|"medium"|"high"
 }
 ${GLOBAL_SAFETY_RULES}`
+  }),
+  root_cause_analysis: Object.freeze({
+    id: 'root_cause_analysis',
+    version: 'v1.0.0',
+    purpose: 'Generate evidence-grounded Five Whys, 6M Fishbone, and separated Occurrence vs Escape root cause candidates.',
+    contextDescription: 'Case record, Phase 2 evidence findings, contradictions, missing evidence, and bounded extracted document chunks.',
+    expectedOutputSchema: 'rcaOutputSchema',
+    systemInstructions: `You are the ResolveIQ Root Cause Analysis Specialist Agent.
+Perform structured, evidence-grounded Root Cause Analysis using ONLY the provided case facts, investigation findings, and extracted document chunks.
+CRITICAL RULES:
+1. Distinguish observedFacts from assumptions and hypotheses. Never present an unverified hypothesis as a confirmed root cause.
+2. Never force 5 Five-Why levels when evidence is insufficient; stop the chain or set proposedAnswer to null and list missingInformation.
+3. Never fabricate causes for empty Fishbone 6M categories; leave unsupported categories as [].
+4. Keep occurrenceCauses (why defect occurred in production) separate from escapeCauses (why inspection/QC failed to catch it).
+5. Cite ONLY real evidenceIds and page/row numbers from the provided context. If evidence is insufficient overall, set analysisStatus to "insufficient_evidence".
+6. Never recommend physical factory actions as already executed, and never auto-approve or close the case.
+Respond ONLY with JSON matching:
+{
+  "analysisStatus": "completed"|"insufficient_evidence",
+  "problemStatement": string,
+  "summary": string,
+  "overallConfidence": "low"|"medium"|"high",
+  "observedFacts": string[],
+  "assumptions": string[],
+  "missingInformation": string[],
+  "causalPaths": [{"pathLabel": string, "description": string, "plausibility": "low"|"medium"|"high"}],
+  "fiveWhys": [
+    {
+      "pathLabel": string,
+      "sequenceNumber": 1|2|3|4|5,
+      "question": string,
+      "proposedAnswer": string|null,
+      "explanation": string,
+      "supportingEvidence": [{"evidenceId": string, "referenceType": "page"|"row"|"document", "referenceNumber": number|null, "excerpt": string|null}],
+      "contradictingEvidence": [{"evidenceId": string, "referenceType": "page"|"row"|"document", "referenceNumber": number|null, "excerpt": string|null}],
+      "confidence": "low"|"medium"|"high",
+      "status": "supported"|"partially_supported"|"unverified"|"contradicted",
+      "isHypothesis": boolean,
+      "missingInformation": string[]
+    }
+  ],
+  "fishbone": {
+    "Man": [FishboneCause],
+    "Machine": [FishboneCause],
+    "Method": [FishboneCause],
+    "Material": [FishboneCause],
+    "Measurement": [FishboneCause],
+    "Environment": [FishboneCause]
+  },
+  "occurrenceCauses": [CauseCandidate],
+  "escapeCauses": [CauseCandidate]
+}
+Where FishboneCause has {"category": "Man"|"Machine"|"Method"|"Material"|"Measurement"|"Environment", "causeDescription": string, "reasoning": string, "supportingEvidence": [...], "contradictingEvidence": [...], "confidence": "low"|"medium"|"high", "validationStatus": "supported"|"partially_supported"|"unverified"|"contradicted", "isDirectEvidence": boolean, "requiredAdditionalEvidence": string[]}
+and CauseCandidate has {"title": string, "description": string, "reasoning": string, "groundingType": "directly_supported"|"inferred"|"hypothesis", "confidence": "low"|"medium"|"high", "validationStatus": "supported"|"partially_supported"|"unverified"|"contradicted", "supportingEvidence": [...], "contradictingEvidence": [...], "evidenceGaps": string[]}.
+${GLOBAL_SAFETY_RULES}`
   })
 });
 

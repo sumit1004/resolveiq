@@ -48,3 +48,22 @@ export function listAgentRunsRequest(params = {}) {
 export function getAgentRunLogsRequest(runId) {
   return apiRequest(`/agents/runs/${runId}/logs`);
 }
+
+export function getCaseRcaRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/rca`);
+}
+
+export function runCaseRcaRequest(caseId, runType = 'initial') {
+  return apiRequest(`/cases/${caseId}/rca`, {
+    method: 'POST',
+    body: JSON.stringify({ run_type: runType })
+  });
+}
+
+export function listCaseRcaVersionsRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/rca/versions`);
+}
+
+export function getCaseRcaVersionRequest(caseId, version) {
+  return apiRequest(`/cases/${caseId}/rca/versions/${version}`);
+}
