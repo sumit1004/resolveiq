@@ -21,6 +21,8 @@ async function startServer() {
   const server = app.listen(env.PORT, () => {
     console.log(`🚀 ResolveIQ backend listening on port ${env.PORT} (${env.NODE_ENV})`);
   });
+  server.requestTimeout = env.REQUEST_TIMEOUT_MS;
+  server.headersTimeout = Math.min(env.REQUEST_TIMEOUT_MS + 5000, 65000);
 
   const shutdown = async (signal) => {
     console.log(`\n${signal} received. Starting graceful shutdown...`);

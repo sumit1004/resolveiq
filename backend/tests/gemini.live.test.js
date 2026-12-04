@@ -36,5 +36,18 @@ describe('Optional Live Gemini Provider Integration', { skip: !shouldRunLive }, 
 
     const parsedRca = validateStructuredOutput({ rawText: rcaRes.text, schema: rcaOutputSchema });
     assert.equal(parsedRca.analysisStatus, 'insufficient_evidence');
+
+    console.log(
+      JSON.stringify({
+        event: 'LIVE_GEMINI_SMOKE_TEST',
+        status: 'PASSED',
+        model: baseRes.modelName,
+        latencyMs: baseRes.latencyMs + rcaRes.latencyMs,
+        usage: {
+          inputTokens: (baseRes.usage?.inputTokens || 0) + (rcaRes.usage?.inputTokens || 0),
+          outputTokens: (baseRes.usage?.outputTokens || 0) + (rcaRes.usage?.outputTokens || 0)
+        }
+      })
+    );
   });
 });
