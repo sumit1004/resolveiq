@@ -1,33 +1,140 @@
 import { Route, Routes } from 'react-router-dom';
-import { AppShell } from '../layouts/AppShell.jsx';
-import { HomePage } from '../pages/HomePage.jsx';
-import { NotFoundPage } from '../pages/NotFoundPage.jsx';
-import { PageContainer } from '../components/PageContainer.jsx';
-import { EmptyState } from '../components/EmptyState.jsx';
-
-function PlannedModulePage({ title, description }) {
-  return (
-    <PageContainer title={title}>
-      <EmptyState title="Planned for Later Phase" description={description} />
-    </PageContainer>
-  );
-}
+import { ProtectedRoute } from '../components/common/ProtectedRoute.jsx';
+import { AppLayout } from '../layouts/AppLayout.jsx';
+import { Login } from '../pages/Login.jsx';
+import { Dashboard } from '../pages/Dashboard.jsx';
+import { Complaints } from '../pages/Complaints.jsx';
+import { ComplaintIntake } from '../pages/ComplaintIntake.jsx';
+import { CaseDetails } from '../pages/CaseDetails.jsx';
+import { Investigation } from '../pages/Investigation.jsx';
+import { EvidenceVault } from '../pages/EvidenceVault.jsx';
+import { RootCause } from '../pages/RootCause.jsx';
+import { CorrectiveActions } from '../pages/CorrectiveActions.jsx';
+import { Approvals } from '../pages/Approvals.jsx';
+import { Reports } from '../pages/Reports.jsx';
+import { AgentActivity } from '../pages/AgentActivity.jsx';
+import { UserManagement } from '../pages/UserManagement.jsx';
+import { Settings } from '../pages/Settings.jsx';
+import { NotFound } from '../pages/NotFound.jsx';
 
 export function AppRoutes() {
   return (
     <Routes>
-      <Route element={<AppShell />}>
-        <Route path="/" element={<HomePage />} />
+      <Route path="/login" element={<Login />} />
+
+      <Route
+        element={
+          <ProtectedRoute>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
         <Route
-          path="/cases"
+          path="/"
           element={
-            <PlannedModulePage
-              title="Supplier Quality Cases"
-              description="Case list, complaint intake, and investigation workspace will be built in Phase 1B+."
-            />
+            <ProtectedRoute requiredPermission="dashboard.view">
+              <Dashboard />
+            </ProtectedRoute>
           }
         />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route
+          path="/complaints"
+          element={
+            <ProtectedRoute requiredPermission="cases.view">
+              <Complaints />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/complaints/new"
+          element={
+            <ProtectedRoute requiredPermission="cases.create">
+              <ComplaintIntake />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/cases/:id"
+          element={
+            <ProtectedRoute requiredPermission="cases.view">
+              <CaseDetails />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/evidence"
+          element={
+            <ProtectedRoute requiredPermission="evidence.view">
+              <EvidenceVault />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/investigations"
+          element={
+            <ProtectedRoute requiredPermission="cases.view">
+              <Investigation />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/investigations/:caseId"
+          element={
+            <ProtectedRoute requiredPermission="cases.view">
+              <Investigation />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/root-cause"
+          element={
+            <ProtectedRoute requiredPermission="rca.view">
+              <RootCause />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/actions"
+          element={
+            <ProtectedRoute requiredPermission="actions.view">
+              <CorrectiveActions />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/approvals"
+          element={
+            <ProtectedRoute requiredPermission="actions.approve">
+              <Approvals />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute requiredPermission="reports.view">
+              <Reports />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/agent-activity"
+          element={
+            <ProtectedRoute requiredPermission="cases.view">
+              <AgentActivity />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute requiredPermission="users.view">
+              <UserManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

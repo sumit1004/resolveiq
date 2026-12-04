@@ -9,19 +9,19 @@ export async function seedDemoData(connection) {
   const demoUsers = [
     {
       id: crypto.randomUUID(),
+      full_name: 'Demo Workspace Admin',
+      email: 'admin@resolveiq.demo',
+      role: 'admin',
+      department: 'Operations',
+      designation: 'Workspace Administrator'
+    },
+    {
+      id: crypto.randomUUID(),
       full_name: 'Demo Quality Manager',
       email: 'quality@resolveiq.demo',
       role: 'quality_manager',
       department: 'Supplier Quality',
       designation: 'Supplier Quality Manager'
-    },
-    {
-      id: crypto.randomUUID(),
-      full_name: 'Demo Reviewer',
-      email: 'reviewer@resolveiq.demo',
-      role: 'reviewer',
-      department: 'Quality Assurance',
-      designation: 'Lead Quality Reviewer'
     },
     {
       id: crypto.randomUUID(),
@@ -83,7 +83,7 @@ export async function seedDemoData(connection) {
       updated_at = CURRENT_TIMESTAMP(3)`,
     [
       caseId,
-      'RQ-2026-0001',
+      'RIQ-2026-000001',
       'Northstar Automotive (Synthetic)',
       'Apex Precision Machining (Synthetic)',
       'MB-204',
@@ -101,11 +101,16 @@ export async function seedDemoData(connection) {
       '2026-12-01',
       '2026-12-08 12:00:00.000',
       'high',
-      'case_created',
+      'new',
       creatorId,
       creatorId,
-      'Synthetic demo case for Phase 1A verification. Do not treat as real customer data.'
+      'Synthetic demo case for verification. Do not treat as real customer data.'
     ]
+  );
+
+  await connection.query(
+    `INSERT INTO case_sequences (seq_year, last_value) VALUES (2026, 1)
+     ON DUPLICATE KEY UPDATE last_value = GREATEST(last_value, 1)`
   );
 
   console.log('✅ Seeded demo users (with bcrypt hashes) and synthetic case RQ-2026-0001.');

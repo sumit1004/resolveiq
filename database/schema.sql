@@ -1,4 +1,4 @@
--- ResolveIQ Phase 1A Canonical Schema Reference
+-- ResolveIQ Phase 1 Canonical Schema Reference
 -- MySQL 8+ | InnoDB | utf8mb4_unicode_ci | UUID (CHAR(36)) primary keys
 -- Note: Use `database/migrate.js` to apply migrations safely.
 
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
   full_name VARCHAR(120) NOT NULL,
   email VARCHAR(190) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('admin', 'quality_manager', 'production_manager', 'inspection_engineer', 'reviewer') NOT NULL,
+  role ENUM('admin', 'quality_manager', 'production_manager', 'inspection_engineer') NOT NULL,
   department VARCHAR(100) NULL,
   designation VARCHAR(120) NULL,
   status ENUM('active', 'inactive', 'suspended') NOT NULL DEFAULT 'active',
@@ -26,6 +26,26 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   UNIQUE KEY uq_users_email (email),
   INDEX idx_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  user_id CHAR(36) NOT NULL,
+  session_token_hash CHAR(64) NOT NULL,
+  csrf_token_hash CHAR(64) NOT NULL,
+  expires_at DATETIME(3) NOT NULL,
+  revoked_at DATETIME(3) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  last_activity_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uq_sessions_token_hash (session_token_hash),
+  INDEX idx_sessions_user_id (user_id),
+  INDEX idx_sessions_expires_at (expires_at),
+  CONSTRAINT fk_sessions_user_id FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS case_sequences (
+  seq_year INT UNSIGNED NOT NULL PRIMARY KEY,
+  last_value BIGINT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS cases (
@@ -50,21 +70,14 @@ CREATE TABLE IF NOT EXISTS cases (
   severity ENUM('low', 'medium', 'high', 'critical') NOT NULL DEFAULT 'medium',
   status ENUM(
     'new',
-    'intake_processing',
-    'needs_information',
-    'case_created',
-    'evidence_collection',
+    'under_review',
+    'investigating',
+    'waiting_for_information',
     'waiting_for_evidence',
-    'root_cause_analysis',
-    'action_plan_review',
-    'action_execution',
-    'action_verification',
-    'report_draft',
-    'final_approval',
-    'ready_for_closure',
-    'closed',
-    'on_hold',
-    'failed'
+    'pending_approval',
+    'action_in_progress',
+    'report_review',
+    'closed'
   ) NOT NULL DEFAULT 'new',
   assigned_to CHAR(36) NULL,
   created_by CHAR(36) NULL,
@@ -92,15 +105,33 @@ CREATE TABLE IF NOT EXISTS evidence_files (
   mime_type VARCHAR(120) NOT NULL,
   file_extension VARCHAR(20) NOT NULL,
   file_size BIGINT UNSIGNED NOT NULL,
+  file_hash CHAR(64) NULL,
   document_type VARCHAR(80) NULL,
-  processing_status ENUM('uploaded', 'parsing', 'parsed', 'needs_ocr', 'unsupported', 'failed') NOT NULL DEFAULT 'uploaded',
+  processing_status ENUM('uploaded', 'pending', 'processing', 'processed', 'failed', 'unsupported') NOT NULL DEFAULT 'uploaded',
   uploaded_by CHAR(36) NULL,
+  archived_at DATETIME(3) NULL,
+  archived_by CHAR(36) NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   UNIQUE KEY uq_evidence_stored_filename (stored_filename),
   INDEX idx_evidence_files_case_id (case_id),
+  INDEX idx_evidence_files_case_hash (case_id, file_hash),
   CONSTRAINT fk_evidence_files_case_id FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT fk_evidence_files_uploaded_by FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
+  CONSTRAINT fk_evidence_files_uploaded_by FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT fk_evidence_files_archived_by FOREIGN KEY (archived_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS case_activities (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  case_id CHAR(36) NOT NULL,
+  actor_user_id CHAR(36) NULL,
+  event_type VARCHAR(60) NOT NULL,
+  description VARCHAR(500) NOT NULL,
+  metadata_json JSON NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX idx_case_activities_case_created (case_id, created_at),
+  CONSTRAINT fk_case_activities_case_id FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT fk_case_activities_actor FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS agent_runs (

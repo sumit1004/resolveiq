@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Plus, RefreshCw } from 'lucide-react';
+import { PageContainer } from '../components/layout/PageContainer.jsx';
+import { Card } from '../components/common/Card.jsx';
+import { Button } from '../components/common/Button.jsx';
+import { StatusBadge } from '../components/common/StatusBadge.jsx';
+import { DataTable } from '../components/tables/DataTable.jsx';
+import { EmptyState } from '../components/feedback/EmptyState.jsx';
+import { Skeleton } from '../components/feedback/Skeleton.jsx';
+import { useAuth } from '../hooks/useAuth.js';
+import { getHealthStatus } from '../services/api.js';
+import { getDashboardSummaryRequest } from '../services/dashboard.service.js';
+import { formatTimestamp } from '../utils/formatters.js';
+
+export function Dashboard() {
+  const { hasPermission } = useAuth();
+  const navigate = useNavigate();
+  const [summary, setSummary] = useState(null);
+  const [summaryUnavailable, setSummaryUnavailable] = useState(false);
+  const [health, setHealth] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setSummaryUnavailable(false);
+
+    const [healthResult, summaryResult] = await Promise.allSettled([
+      getHealthStatus(),
+      getDashboardSummaryRequest()
+    ]);
+
+    if (healthResult.status === 'fulfilled') {
+      setHealth(healthResult.value.data);
+    }
+
+    if (summaryResult.status === 'fulfilled') {
+      setSummary(summaryResult.value.data);
+    } else {
+      setSummary(null);
+      setSummaryUnavailable(true);
+    }
+
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const kpis = [
+    { label: 'Total Complaints', value: summary?.totals?.totalComplaints ?? '—' },
+    { label: 'Open Cases', value: summary?.totals?.openCases ?? '—' },
+    { label: 'Active Investigations', value: summary?.totals?.activeInvestigations ?? '—' },
+    { label: 'Waiting for Evidence', value: summary?.totals?.waitingForEvidence ?? '—' },
+    { label: 'Pending Approvals', value: summary?.totals?.pendingApprovals ?? '—' },
+    { label: 'Overdue Actions', value: summary?.totals?.overdueActions ?? '—' }
+  ];
+
+  const recentColumns = [
+    { key: 'case_number', header: 'Case #' },
+    { key: 'customer_name', header: 'Customer' },
+    { key: 'part_number', header: 'Part #' },
+    { key: 'severity', header: 'Severity', render: (r) => <StatusBadge status={r.severity} /> },
+    { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'created_at', header: 'Created', render: (r) => formatTimestamp(r.created_at) }
+  ];
+
+  return (
+    <PageContainer
+      title="Operations Overview"
+      subtitle="Supplier quality complaints, investigation throughput, and pending governance actions."
+      breadcrumbs={[{ label: 'Overview' }]}
+      actions={
+        <>
+          <Button variant="secondary" onClick={loadDashboard} disabled={loading}>
+            <RefreshCw size={15} />
+            <span>Refresh</span>
+          </Button>
+          {hasPermission('cases.create') && (
+            <Link to="/complaints/new" className="btn btn-primary">
+              <Plus size={15} />
+              <span>New Complaint</span>
+            </Link>
+          )}
+        </>
+      }
+    >
+      {summaryUnavailable && !loading && (
+        <div className="alert alert--info" style={{ marginBottom: '20px' }}>
+          Dashboard metrics API (<code>/api/dashboard/summary</code>) is not yet enabled in this
+          phase. Displaying live system health and awaiting case endpoints.
+        </div>
+      )}
+
+      <div className="kpi-grid">
+        {kpis.map((kpi) => (
+          <div key={kpi.label} className="kpi-card">
+            <div className="kpi-label">{kpi.label}</div>
+            {loading ? (
+              <Skeleton width="64px" height="28px" />
+            ) : (
+              <div className="kpi-value">{kpi.value}</div>
+            )}
+            <div className="kpi-meta">
+              {summary ? 'Live database count' : 'Awaiting dashboard API'}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid-2col">
+        <Card title="Recent Complaints" noPadding>
+          <DataTable
+            columns={recentColumns}
+            rows={summary?.recentCases || []}
+            loading={loading}
+            onRowClick={(row) => navigate(`/cases/${row.id}`)}
+            emptyTitle="No recent complaints loaded"
+            emptyDescription="Create a new complaint to start tracking supplier quality cases."
+            emptyAction={
+              hasPermission('cases.create') ? (
+                <Link to="/complaints/new" className="btn btn-secondary btn-sm">
+                  Open Complaint Intake
+                </Link>
+              ) : null
+            }
+          />
+        </Card>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <Card title="Case Status Distribution">
+            {summary?.statusDistribution?.length ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {summary.statusDistribution.map((item) => (
+                  <div
+                    key={item.status}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                  >
+                    <StatusBadge status={item.status} />
+                    <strong>{item.count}</strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                title="Status distribution unavailable"
+                description="Status breakdown will populate automatically from persisted cases."
+              />
+            )}
+          </Card>
+
+          <Card title="Recent Activity & System Health">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+              <StatusBadge status={health?.status || 'unknown'} />
+              <StatusBadge status={health?.database?.status || 'unknown'} />
+            </div>
+            {summary?.recentActivity?.length ? (
+              <ul style={{ margin: 0, paddingLeft: '18px' }}>
+                {summary.recentActivity.map((act) => (
+                  <li key={act.id}>{act.message}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="form-hint" style={{ marginBottom: 0 }}>
+                No recent activity events recorded yet.
+              </p>
+            )}
+          </Card>
+
+          <Card title="Quick Actions">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <Link to="/complaints" className="btn btn-secondary btn-sm">
+                View All Complaints
+              </Link>
+              <Link to="/evidence" className="btn btn-secondary btn-sm">
+                Evidence Vault
+              </Link>
+              <Link to="/approvals" className="btn btn-secondary btn-sm">
+                Approval Center
+              </Link>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </PageContainer>
+  );
+}

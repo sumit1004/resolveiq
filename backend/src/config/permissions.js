@@ -1,0 +1,107 @@
+export const ROLES = Object.freeze({
+  ADMIN: 'admin',
+  QUALITY_MANAGER: 'quality_manager',
+  PRODUCTION_MANAGER: 'production_manager',
+  INSPECTION_ENGINEER: 'inspection_engineer'
+});
+
+export const VALID_ROLES = Object.freeze(Object.values(ROLES));
+
+export const PERMISSIONS = Object.freeze({
+  DASHBOARD_VIEW: 'dashboard.view',
+  USERS_VIEW: 'users.view',
+  USERS_CREATE: 'users.create',
+  USERS_UPDATE: 'users.update',
+  USERS_DEACTIVATE: 'users.deactivate',
+  CASES_VIEW: 'cases.view',
+  CASES_CREATE: 'cases.create',
+  CASES_UPDATE: 'cases.update',
+  CASES_ASSIGN: 'cases.assign',
+  EVIDENCE_VIEW: 'evidence.view',
+  EVIDENCE_UPLOAD: 'evidence.upload',
+  INVESTIGATION_RUN: 'investigation.run',
+  RCA_VIEW: 'rca.view',
+  RCA_REVIEW: 'rca.review',
+  ACTIONS_VIEW: 'actions.view',
+  ACTIONS_CREATE: 'actions.create',
+  ACTIONS_ASSIGN: 'actions.assign',
+  ACTIONS_APPROVE: 'actions.approve',
+  ACTIONS_VERIFY: 'actions.verify',
+  REPORTS_VIEW: 'reports.view',
+  REPORTS_GENERATE: 'reports.generate',
+  REPORTS_APPROVE: 'reports.approve',
+  CASES_CLOSE: 'cases.close'
+});
+
+export const ROLE_PERMISSIONS = Object.freeze({
+  [ROLES.ADMIN]: Object.freeze([
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.USERS_VIEW,
+    PERMISSIONS.USERS_CREATE,
+    PERMISSIONS.USERS_UPDATE,
+    PERMISSIONS.USERS_DEACTIVATE,
+    PERMISSIONS.CASES_VIEW,
+    PERMISSIONS.CASES_CREATE,
+    PERMISSIONS.CASES_UPDATE,
+    PERMISSIONS.CASES_ASSIGN,
+    PERMISSIONS.EVIDENCE_VIEW,
+    PERMISSIONS.EVIDENCE_UPLOAD,
+    PERMISSIONS.RCA_VIEW,
+    PERMISSIONS.ACTIONS_VIEW,
+    PERMISSIONS.ACTIONS_APPROVE,
+    PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.REPORTS_APPROVE,
+    PERMISSIONS.CASES_CLOSE
+  ]),
+  [ROLES.QUALITY_MANAGER]: Object.freeze([
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.CASES_VIEW,
+    PERMISSIONS.CASES_CREATE,
+    PERMISSIONS.CASES_UPDATE,
+    PERMISSIONS.CASES_ASSIGN,
+    PERMISSIONS.EVIDENCE_VIEW,
+    PERMISSIONS.EVIDENCE_UPLOAD,
+    PERMISSIONS.INVESTIGATION_RUN,
+    PERMISSIONS.RCA_VIEW,
+    PERMISSIONS.RCA_REVIEW,
+    PERMISSIONS.ACTIONS_VIEW,
+    PERMISSIONS.ACTIONS_CREATE,
+    PERMISSIONS.ACTIONS_ASSIGN,
+    PERMISSIONS.ACTIONS_APPROVE,
+    PERMISSIONS.ACTIONS_VERIFY,
+    PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.REPORTS_GENERATE,
+    PERMISSIONS.REPORTS_APPROVE,
+    PERMISSIONS.CASES_CLOSE
+  ]),
+  [ROLES.PRODUCTION_MANAGER]: Object.freeze([
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.CASES_VIEW,
+    PERMISSIONS.EVIDENCE_VIEW,
+    PERMISSIONS.RCA_VIEW,
+    PERMISSIONS.ACTIONS_VIEW,
+    PERMISSIONS.ACTIONS_VERIFY
+  ]),
+  [ROLES.INSPECTION_ENGINEER]: Object.freeze([
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.CASES_VIEW,
+    PERMISSIONS.EVIDENCE_VIEW,
+    PERMISSIONS.EVIDENCE_UPLOAD,
+    PERMISSIONS.RCA_VIEW,
+    PERMISSIONS.ACTIONS_VIEW,
+    PERMISSIONS.ACTIONS_VERIFY
+  ])
+});
+
+export function getPermissionsForRole(role) {
+  return ROLE_PERMISSIONS[role] ? [...ROLE_PERMISSIONS[role]] : [];
+}
+
+export function hasPermission(role, permission) {
+  const perms = ROLE_PERMISSIONS[role];
+  return Array.isArray(perms) && perms.includes(permission);
+}
+
+export function hasAnyPermission(role, permissions = []) {
+  return permissions.some((permission) => hasPermission(role, permission));
+}

@@ -1,14 +1,22 @@
 import { Router } from 'express';
+import authRoutes from './authRoutes.js';
+import caseRoutes from './caseRoutes.js';
+import dashboardRoutes from './dashboardRoutes.js';
+import evidenceRoutes from './evidenceRoutes.js';
 import healthRoutes from './healthRoutes.js';
+import userRoutes from './userRoutes.js';
 
-const router = Router();
+export function createApiRoutes(customRoutes = {}) {
+  const router = Router();
 
-router.use('/health', healthRoutes);
+  router.use('/health', customRoutes.healthRoutes || healthRoutes);
+  router.use('/auth', customRoutes.authRoutes || authRoutes);
+  router.use('/users', customRoutes.userRoutes || userRoutes);
+  router.use('/cases', customRoutes.caseRoutes || caseRoutes);
+  router.use('/evidence', customRoutes.evidenceRoutes || evidenceRoutes);
+  router.use('/dashboard', customRoutes.dashboardRoutes || dashboardRoutes);
 
-// Future Phase 1B+ routes:
-// router.use('/auth', authRoutes);
-// router.use('/cases', caseRoutes);
-// router.use('/evidence', evidenceRoutes);
-// router.use('/agents', agentRoutes);
+  return router;
+}
 
-export default router;
+export default createApiRoutes();

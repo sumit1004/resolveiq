@@ -1,0 +1,103 @@
+import { Router } from 'express';
+import { PERMISSIONS } from '../config/permissions.js';
+import defaultCaseController from '../controllers/caseController.js';
+import defaultEvidenceController from '../controllers/evidenceController.js';
+import {
+  requireAuth as defaultRequireAuth,
+  requirePermission as defaultRequirePermission
+} from '../middleware/auth.js';
+import { requireCsrf } from '../middleware/csrf.js';
+import { handleEvidenceUpload as defaultUploadMiddleware } from '../middleware/upload.js';
+import { validateRequest } from '../middleware/validate.js';
+import {
+  assignCaseSchema,
+  caseIdParamSchema,
+  createCaseSchema,
+  listCasesQuerySchema,
+  updateCaseSchema,
+  updateCaseStatusSchema
+} from '../validators/caseValidators.js';
+
+export function createCaseRoutes({
+  caseController = defaultCaseController,
+  evidenceController = defaultEvidenceController,
+  requireAuth = defaultRequireAuth,
+  requirePermission = defaultRequirePermission,
+  uploadMiddleware = defaultUploadMiddleware
+} = {}) {
+  const router = Router();
+  router.use(requireAuth);
+
+  router.get(
+    '/',
+    requirePermission(PERMISSIONS.CASES_VIEW),
+    validateRequest({ query: listCasesQuerySchema }),
+    caseController.listCases
+  );
+
+  router.post(
+    '/',
+    requireCsrf,
+    requirePermission(PERMISSIONS.CASES_CREATE),
+    validateRequest({ body: createCaseSchema }),
+    caseController.createCase
+  );
+
+  router.get(
+    '/:id',
+    requirePermission(PERMISSIONS.CASES_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.getCaseById
+  );
+
+  router.patch(
+    '/:id',
+    requireCsrf,
+    requirePermission(PERMISSIONS.CASES_UPDATE),
+    validateRequest({ params: caseIdParamSchema, body: updateCaseSchema }),
+    caseController.updateCase
+  );
+
+  router.patch(
+    '/:id/assign',
+    requireCsrf,
+    requirePermission(PERMISSIONS.CASES_ASSIGN),
+    validateRequest({ params: caseIdParamSchema, body: assignCaseSchema }),
+    caseController.assignCase
+  );
+
+  router.patch(
+    '/:id/status',
+    requireCsrf,
+    requirePermission(PERMISSIONS.CASES_UPDATE),
+    validateRequest({ params: caseIdParamSchema, body: updateCaseStatusSchema }),
+    caseController.updateCaseStatus
+  );
+
+  router.get(
+    '/:id/logs',
+    requirePermission(PERMISSIONS.CASES_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.listCaseLogs
+  );
+
+  router.post(
+    '/:id/evidence',
+    requireCsrf,
+    requirePermission(PERMISSIONS.EVIDENCE_UPLOAD),
+    validateRequest({ params: caseIdParamSchema }),
+    uploadMiddleware,
+    evidenceController.uploadCaseEvidence
+  );
+
+  router.get(
+    '/:id/evidence',
+    requirePermission(PERMISSIONS.EVIDENCE_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    evidenceController.listCaseEvidence
+  );
+
+  return router;
+}
+
+export default createCaseRoutes();

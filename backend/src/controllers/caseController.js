@@ -1,0 +1,114 @@
+import defaultActivityService from '../services/activityService.js';
+import defaultCaseService from '../services/caseService.js';
+import { sendSuccess } from '../utils/apiResponse.js';
+
+export function createCaseController(
+  caseService = defaultCaseService,
+  activityService = defaultActivityService
+) {
+  return {
+    async createCase(req, res, next) {
+      try {
+        const created = await caseService.createCase(req.body, req.user);
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Complaint case created successfully',
+          data: { case: created }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async listCases(req, res, next) {
+      try {
+        const result = await caseService.listCases(req.query, req.user);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Cases retrieved',
+          data: { cases: result.cases },
+          meta: result.meta
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseById(req, res, next) {
+      try {
+        const caseRecord = await caseService.getCaseById(req.params.id, req.user);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case retrieved',
+          data: { case: caseRecord }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async updateCase(req, res, next) {
+      try {
+        const updated = await caseService.updateCase(req.params.id, req.body, req.user);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case updated successfully',
+          data: { case: updated }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async assignCase(req, res, next) {
+      try {
+        const updated = await caseService.assignCase(
+          req.params.id,
+          req.body.assigned_to,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case assignment updated',
+          data: { case: updated }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async updateCaseStatus(req, res, next) {
+      try {
+        const updated = await caseService.updateCaseStatus(
+          req.params.id,
+          req.body.status,
+          req.body.reason,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: `Case status updated to ${updated.status}`,
+          data: { case: updated }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async listCaseLogs(req, res, next) {
+      try {
+        await caseService.getCaseById(req.params.id, req.user);
+        const logs = await activityService.listCaseActivities(req.params.id);
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case activity logs retrieved',
+          data: { logs }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    }
+  };
+}
+
+export default createCaseController();

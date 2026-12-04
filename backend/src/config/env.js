@@ -28,7 +28,8 @@ const envSchema = z.object({
   DB_PASSWORD: z.string().min(1, 'DB_PASSWORD is required'),
   DB_NAME: z.string().min(1, 'DB_NAME is required'),
   SESSION_SECRET: z.string().min(16, 'SESSION_SECRET must be at least 16 characters'),
-  STORAGE_PATH: z.string().min(1, 'STORAGE_PATH is required')
+  STORAGE_PATH: z.string().min(1, 'STORAGE_PATH is required'),
+  MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(100).default(10)
 });
 
 const parsed = envSchema.safeParse(process.env);

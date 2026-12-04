@@ -1,11 +1,9 @@
-import { useToast } from '../hooks/useToast.js';
+import { X } from 'lucide-react';
+import { useToast } from '../../hooks/useToast.js';
 
 export function ToastContainer() {
   const { toasts, removeToast } = useToast();
-
-  if (toasts.length === 0) {
-    return null;
-  }
+  if (toasts.length === 0) return null;
 
   return (
     <div className="toast-container" aria-live="polite" aria-atomic="true">
@@ -17,12 +15,11 @@ export function ToastContainer() {
           </div>
           <button
             type="button"
-            className="btn btn-ghost"
-            style={{ padding: '2px 6px' }}
+            className="btn btn-icon"
             onClick={() => removeToast(toast.id)}
             aria-label="Dismiss notification"
           >
-            ✕
+            <X size={14} />
           </button>
         </div>
       ))}

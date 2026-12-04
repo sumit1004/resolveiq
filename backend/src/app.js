@@ -9,7 +9,7 @@ import { requestLoggerMiddleware } from './middleware/requestLogger.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { sendError } from './utils/apiResponse.js';
 
-export function createApp() {
+export function createApp({ customApiRoutes = null } = {}) {
   const app = express();
 
   app.set('trust proxy', 1);
@@ -27,7 +27,7 @@ export function createApp() {
       origin: env.FRONTEND_URL,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id']
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-CSRF-Token']
     })
   );
 
@@ -51,7 +51,7 @@ export function createApp() {
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
   // API routes
-  app.use('/api', apiRoutes);
+  app.use('/api', customApiRoutes || apiRoutes);
 
   // 404 and centralized error handling
   app.use(notFoundHandler);
