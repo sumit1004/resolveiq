@@ -14,7 +14,7 @@ import { getDashboardSummaryRequest } from '../services/dashboard.service.js';
 import { formatTimestamp } from '../utils/formatters.js';
 
 export function Dashboard() {
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
   const [summary, setSummary] = useState(null);
   const [summaryUnavailable, setSummaryUnavailable] = useState(false);
@@ -48,17 +48,45 @@ export function Dashboard() {
     loadDashboard();
   }, [loadDashboard]);
 
-  const kpis = [
-    { label: 'Total Complaints', value: summary?.totals?.totalComplaints ?? '—' },
-    { label: 'Open Cases', value: summary?.totals?.openCases ?? '—' },
-    { label: 'Pending Approvals', value: summary?.totals?.pendingApprovals ?? '—' },
-    { label: 'Active Investigations', value: summary?.totals?.activeInvestigations ?? '—' },
-    { label: 'Waiting for Evidence', value: summary?.totals?.waitingForEvidence ?? '—' },
-    { label: 'Evidence Failures', value: summary?.totals?.evidenceFailures ?? '—' },
-    { label: 'Completed Agent Runs', value: summary?.totals?.completedAgentRuns ?? '—' },
-    { label: 'Failed Agent Runs', value: summary?.totals?.failedAgentRuns ?? '—' },
-    { label: 'Findings Created', value: summary?.totals?.findingsCreated ?? '—' }
-  ];
+  const t = summary?.totals;
+  const role = user?.role || summary?.role;
+
+  const kpisByRole = {
+    admin: [
+      { label: 'Organization Status', value: summary?.organization?.status || health?.status || '—' },
+      { label: 'Active Users', value: t?.activeUsers ?? '—' },
+      { label: 'Active Cases', value: t?.openCases ?? '—' },
+      { label: 'Plan Tier', value: summary?.organization?.plan_tier || '—' },
+      { label: 'Pending Approvals', value: t?.pendingApprovals ?? '—' },
+      { label: 'System Health', value: health?.database?.status || '—' }
+    ],
+    quality_manager: [
+      { label: 'New Complaints', value: t?.newComplaints ?? '—' },
+      { label: 'Active Investigations', value: t?.activeInvestigations ?? '—' },
+      { label: 'Missing Evidence', value: t?.waitingForEvidence ?? '—' },
+      { label: 'Pending Approvals', value: t?.pendingApprovals ?? '—' },
+      { label: 'Awaiting Closure', value: t?.casesAwaitingClosure ?? '—' },
+      { label: 'My Open Tasks', value: summary?.myTasks?.length ?? '—' }
+    ],
+    production_manager: [
+      { label: 'Assigned Cases', value: t?.openCases ?? '—' },
+      { label: 'Pending Actions', value: t?.pendingActions ?? '—' },
+      { label: 'Overdue Actions', value: t?.overdueActions ?? '—' },
+      { label: 'Evidence Requests', value: t?.evidenceRequestsOpen ?? '—' },
+      { label: 'Awaiting Verification', value: t?.actionsAwaitingVerification ?? '—' },
+      { label: 'My Open Tasks', value: summary?.myTasks?.length ?? '—' }
+    ],
+    inspection_engineer: [
+      { label: 'Assigned Cases', value: t?.openCases ?? '—' },
+      { label: 'Inspection Requests', value: t?.evidenceRequestsOpen ?? '—' },
+      { label: 'Waiting for Evidence', value: t?.waitingForEvidence ?? '—' },
+      { label: 'Evidence Failures', value: t?.evidenceFailures ?? '—' },
+      { label: 'Awaiting Verification', value: t?.actionsAwaitingVerification ?? '—' },
+      { label: 'My Open Tasks', value: summary?.myTasks?.length ?? '—' }
+    ]
+  };
+
+  const kpis = kpisByRole[role] || kpisByRole.quality_manager;
 
   const recentColumns = [
     { key: 'case_number', header: 'Case #' },
@@ -149,6 +177,23 @@ export function Dashboard() {
                 title="Status distribution unavailable"
                 description="Status breakdown will populate automatically from persisted cases."
               />
+            )}
+          </Card>
+
+          <Card title="My Tasks">
+            {summary?.myTasks?.length ? (
+              <ul style={{ margin: 0, paddingLeft: '18px' }}>
+                {summary.myTasks.map((task) => (
+                  <li key={task.id} style={{ marginBottom: '6px' }}>
+                    <Link to={`/cases/${task.case_id}`}>{task.case_number}</Link> — {task.title}{' '}
+                    (<StatusBadge status={task.execution_status} />)
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="form-hint" style={{ marginBottom: 0 }}>
+                No open actions assigned to your user account.
+              </p>
             )}
           </Card>
 

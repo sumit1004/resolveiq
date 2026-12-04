@@ -80,26 +80,89 @@ export function createDashboardService(
         actorUser.organizationId || null
       );
 
+      const safeQuery = async (sql, params = []) => {
+        try {
+          const [rows] = await db.query(sql, params);
+          return rows;
+        } catch {
+          return [];
+        }
+      };
+
+      const actionScope = isPrivileged ? '' : 'AND (ca.assigned_to = ? OR c.assigned_to = ? OR c.created_by = ?)';
+      const actionParams = isPrivileged ? [...scopeParams] : [...scopeParams, actorUser.id, actorUser.id, actorUser.id];
+      const orgFilter = actorUser.organizationId ? 'AND c.organization_id = ?' : '';
+      const orgFilterParams = actorUser.organizationId ? [actorUser.organizationId] : [];
+
+      const [actionStatsRows, evReqRows, myTasksRows, userCountRows, orgRows] = await Promise.all([
+        safeQuery(
+          `SELECT
+             SUM(CASE WHEN ca.approval_status = 'approved' AND ca.execution_status IN ('pending','assigned','in_progress','not_started') THEN 1 ELSE 0 END) AS pending_actions,
+             SUM(CASE WHEN ca.approval_status = 'approved' AND ca.execution_status NOT IN ('completed','verified') AND ca.due_date IS NOT NULL AND ca.due_date < CURDATE() THEN 1 ELSE 0 END) AS overdue_actions,
+             SUM(CASE WHEN ca.execution_status IN ('pending_verification','completed') AND ca.verification_status IS NULL THEN 1 ELSE 0 END) AS awaiting_verification
+           FROM corrective_actions ca
+           INNER JOIN cases c ON c.id = ca.case_id
+           WHERE 1=1 ${orgFilter} ${actionScope}`,
+          [...orgFilterParams, ...(isPrivileged ? [] : [actorUser.id, actorUser.id, actorUser.id])]
+        ),
+        safeQuery(
+          `SELECT COUNT(*) AS count
+           FROM evidence_requests er
+           INNER JOIN cases c ON c.id = er.case_id
+           WHERE er.status = 'open' ${scopeAnd}`,
+          scopeParams
+        ),
+        safeQuery(
+          `SELECT ca.id, ca.case_id, c.case_number, ca.title, ca.execution_status, ca.due_date
+           FROM corrective_actions ca
+           INNER JOIN cases c ON c.id = ca.case_id
+           WHERE ca.assigned_to = ? ${orgFilter}
+             AND ca.execution_status NOT IN ('verified')
+           ORDER BY ca.due_date IS NULL, ca.due_date ASC
+           LIMIT 5`,
+          [actorUser.id, ...orgFilterParams]
+        ),
+        actorUser.role === ROLES.ADMIN
+          ? safeQuery(`SELECT COUNT(*) AS count FROM users WHERE status = 'active'`)
+          : Promise.resolve([]),
+        actorUser.role === ROLES.ADMIN && actorUser.organizationId
+          ? safeQuery(`SELECT name, status, plan_tier FROM organizations WHERE id = ? LIMIT 1`, [
+              actorUser.organizationId
+            ])
+          : Promise.resolve([])
+      ]);
+
       const statusMap = new Map(statusRows.map((r) => [r.status, Number(r.count)]));
       const runMap = new Map(agentRunRows.map((r) => [r.status, Number(r.count)]));
       const totalComplaints = statusRows.reduce((acc, r) => acc + Number(r.count), 0);
       const closedCount = statusMap.get('closed') || 0;
+      const actionStats = actionStatsRows[0] || {};
 
       return {
+        role: actorUser.role,
         totals: {
           totalComplaints,
           openCases: totalComplaints - closedCount,
+          newComplaints: statusMap.get('new') || 0,
           activeInvestigations: statusMap.get('investigating') || 0,
           waitingForEvidence:
             (statusMap.get('waiting_for_evidence') || 0) +
             (statusMap.get('waiting_for_information') || 0),
           pendingApprovals: statusMap.get('pending_approval') || 0,
+          casesAwaitingClosure:
+            (statusMap.get('ready_for_closure') || 0) + (statusMap.get('report_review') || 0),
           evidenceFailures: Number(evidenceFailRows[0]?.count || 0),
+          evidenceRequestsOpen: Number(evReqRows[0]?.count || 0),
           completedAgentRuns: runMap.get('completed') || 0,
           failedAgentRuns: runMap.get('failed') || 0,
           findingsCreated: Number(findingsCountRows[0]?.count || 0),
-          overdueActions: 0
+          pendingActions: Number(actionStats.pending_actions || 0),
+          overdueActions: Number(actionStats.overdue_actions || 0),
+          actionsAwaitingVerification: Number(actionStats.awaiting_verification || 0),
+          activeUsers: Number(userCountRows[0]?.count || 0)
         },
+        organization: orgRows[0] || null,
+        myTasks: myTasksRows,
         statusDistribution: statusRows.map((r) => ({
           status: r.status,
           count: Number(r.count)

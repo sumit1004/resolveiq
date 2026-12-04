@@ -9,11 +9,11 @@ export function getCurrentOrganizationRequest() {
 }
 
 export function createOrganizationRequest(payload) {
-  return apiRequest('/organizations', { method: 'POST', body: payload });
+  return apiRequest('/organizations', { method: 'POST', body: JSON.stringify(payload) });
 }
 
 export function updateOrganizationRequest(payload) {
-  return apiRequest('/organizations/current', { method: 'PATCH', body: payload });
+  return apiRequest('/organizations/current', { method: 'PATCH', body: JSON.stringify(payload) });
 }
 
 export function getOrganizationMembersRequest() {
@@ -21,7 +21,10 @@ export function getOrganizationMembersRequest() {
 }
 
 export function inviteOrganizationMemberRequest(payload) {
-  return apiRequest('/organizations/current/invitations', { method: 'POST', body: payload });
+  return apiRequest('/organizations/current/invitations', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
 }
 
 export function revokeInvitationRequest(invitationId) {
@@ -31,7 +34,7 @@ export function revokeInvitationRequest(invitationId) {
 export function updateMemberRoleRequest(userId, role) {
   return apiRequest(`/organizations/current/members/${userId}/role`, {
     method: 'PATCH',
-    body: { role }
+    body: JSON.stringify({ role })
   });
 }
 
@@ -44,7 +47,10 @@ export function getSubscriptionOverviewRequest() {
 }
 
 export function initiatePlanChangeRequest(planTier) {
-  return apiRequest('/billing/checkout', { method: 'POST', body: { planTier } });
+  return apiRequest('/billing/checkout', {
+    method: 'POST',
+    body: JSON.stringify({ planTier })
+  });
 }
 
 export function cancelSubscriptionRequest() {

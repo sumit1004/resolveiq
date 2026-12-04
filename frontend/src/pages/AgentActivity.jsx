@@ -57,7 +57,19 @@ export function AgentActivity() {
       header: 'Case #',
       render: (r) => <Link to={`/cases/${r.case_id}`}>{r.case_number}</Link>
     },
+    { key: 'run_type', header: 'Trigger', render: (r) => r.run_type || 'manual' },
     { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'retry_count', header: 'Retries', render: (r) => r.retry_count ?? 0 },
+    {
+      key: 'review_gate',
+      header: 'Governance',
+      render: (r) =>
+        r.status === 'completed'
+          ? 'Human review pending/gated'
+          : r.status === 'failed'
+          ? 'Failed'
+          : r.status
+    },
     { key: 'model_name', header: 'Model', render: (r) => r.model_name || '—' },
     { key: 'tool_calls_count', header: 'Tools' },
     {
@@ -113,6 +125,50 @@ export function AgentActivity() {
         title={selectedRun ? `${selectedRun.agent_name} · ${selectedRun.case_number}` : 'Run Details'}
         onClose={() => setSelectedRun(null)}
       >
+        {selectedRun && (() => {
+          let parsedSummary = null;
+          try {
+            parsedSummary =
+              typeof selectedRun.summary_json === 'string'
+                ? JSON.parse(selectedRun.summary_json)
+                : selectedRun.summary_json;
+          } catch {
+            parsedSummary = null;
+          }
+          const lastStep = logs.length > 0 ? logs[logs.length - 1] : null;
+          return (
+            <div
+              style={{
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-md)',
+                padding: '12px',
+                marginBottom: '12px',
+                backgroundColor: 'var(--color-surface-muted)',
+                fontSize: '13px'
+              }}
+            >
+              <div><strong>Case:</strong> {selectedRun.case_number}</div>
+              <div><strong>Trigger:</strong> {selectedRun.run_type || 'manual'}</div>
+              <div><strong>Status:</strong> {selectedRun.status} (Retries: {selectedRun.retry_count ?? 0})</div>
+              <div><strong>Last Completed Step:</strong> {lastStep ? `${lastStep.event_type}${lastStep.tool_name ? ` (${lastStep.tool_name})` : ''}` : 'None recorded'}</div>
+              {parsedSummary?.findingsCount !== undefined && (
+                <div><strong>Findings Created:</strong> {parsedSummary.findingsCount}</div>
+              )}
+              {parsedSummary?.evidenceCount !== undefined && (
+                <div><strong>Evidence Analysed:</strong> {parsedSummary.evidenceCount}</div>
+              )}
+              {Array.isArray(parsedSummary?.missingInformation) && parsedSummary.missingInformation.length > 0 && (
+                <div><strong>Missing Evidence:</strong> {parsedSummary.missingInformation.join('; ')}</div>
+              )}
+              <div>
+                <strong>Human Review:</strong>{' '}
+                {selectedRun.status === 'completed'
+                  ? 'Required before CAPA approval or case closure'
+                  : 'N/A (run not completed)'}
+              </div>
+            </div>
+          );
+        })()}
         {selectedRun?.error_message && (
           <div className="alert alert--error" style={{ marginBottom: '12px' }}>
             {selectedRun.error_code ? `[${selectedRun.error_code}] ` : ''}
