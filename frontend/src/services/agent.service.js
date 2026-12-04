@@ -67,3 +67,30 @@ export function listCaseRcaVersionsRequest(caseId) {
 export function getCaseRcaVersionRequest(caseId, version) {
   return apiRequest(`/cases/${caseId}/rca/versions/${version}`);
 }
+
+export function validateCaseRcaVersionRequest(caseId, version, runType = 'initial') {
+  return apiRequest(`/cases/${caseId}/rca/${version}/validate`, {
+    method: 'POST',
+    body: JSON.stringify({ run_type: runType })
+  });
+}
+
+export function getCaseRcaValidationRequest(caseId, version) {
+  return apiRequest(`/cases/${caseId}/rca/${version}/validation`);
+}
+
+export function getCaseRcaValidationHistoryRequest(caseId, version) {
+  return apiRequest(`/cases/${caseId}/rca/${version}/validation/history`);
+}
+
+export function reviewCaseRcaCauseRequest(
+  caseId,
+  version,
+  causeId,
+  { decision, justification, validation_version_id = null }
+) {
+  return apiRequest(`/cases/${caseId}/rca/${version}/causes/${causeId}/review`, {
+    method: 'POST',
+    body: JSON.stringify({ decision, justification, validation_version_id })
+  });
+}

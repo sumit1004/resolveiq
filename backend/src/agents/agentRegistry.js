@@ -2,12 +2,14 @@ import { PERMISSIONS } from '../config/permissions.js';
 import { baseAgentResultSchema } from './schemas/commonSchemas.js';
 import { evidenceInvestigatorOutputSchema } from './schemas/investigationSchemas.js';
 import { rcaOutputSchema } from './schemas/rcaSchemas.js';
+import { rcaValidationOutputSchema } from './schemas/rcaValidationSchemas.js';
 import { intakeTriageOutputSchema } from './schemas/triageSchemas.js';
 
 export const AGENT_NAMES = Object.freeze({
   INTAKE_TRIAGE: 'intake_triage',
   EVIDENCE_INVESTIGATOR: 'evidence_investigator',
   ROOT_CAUSE_PLANNER: 'root_cause_planner',
+  ROOT_CAUSE_VALIDATOR: 'root_cause_validator',
   EXECUTION_COMPLIANCE: 'execution_compliance'
 });
 
@@ -62,6 +64,17 @@ const REGISTERED_AGENTS = new Map([
       displayName: 'Root Cause Analysis Agent',
       promptId: 'root_cause_analysis',
       outputSchema: rcaOutputSchema,
+      requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
+      allowedTools: ['get_case_details', 'get_case_evidence', 'extract_file_data']
+    }
+  ],
+  [
+    AGENT_NAMES.ROOT_CAUSE_VALIDATOR,
+    {
+      name: AGENT_NAMES.ROOT_CAUSE_VALIDATOR,
+      displayName: 'Root Cause Validation Agent',
+      promptId: 'root_cause_validation',
+      outputSchema: rcaValidationOutputSchema,
       requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
       allowedTools: ['get_case_details', 'get_case_evidence', 'extract_file_data']
     }

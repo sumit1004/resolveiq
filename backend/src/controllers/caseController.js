@@ -3,6 +3,7 @@ import defaultActivityService from '../services/activityService.js';
 import defaultCaseService from '../services/caseService.js';
 import defaultInvestigationService from '../services/investigationService.js';
 import defaultRcaService from '../services/rcaService.js';
+import defaultRcaValidationService from '../services/rcaValidationService.js';
 import defaultTriageService from '../services/triageService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
@@ -12,7 +13,8 @@ export function createCaseController(
   triageService = defaultTriageService,
   orchestrator = defaultOrchestrator,
   investigationService = defaultInvestigationService,
-  rcaService = defaultRcaService
+  rcaService = defaultRcaService,
+  rcaValidationService = defaultRcaValidationService
 ) {
   return {
     async createCase(req, res, next) {
@@ -264,6 +266,85 @@ export function createCaseController(
           statusCode: 200,
           message: 'Case RCA version retrieved',
           data: { version }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async validateCaseRcaVersion(req, res, next) {
+      try {
+        const run = await orchestrator.executeAgentRun({
+          caseId: req.params.id,
+          agentName: 'root_cause_validator',
+          runType: req.body?.run_type || 'initial',
+          actorUser: req.user,
+          rcaVersionNumber: Number(req.params.version)
+        });
+        const validationState = await rcaValidationService.getLatestValidation(
+          req.params.id,
+          req.params.version,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'RCA validation completed',
+          data: { run, ...validationState }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseRcaValidation(req, res, next) {
+      try {
+        const validationState = await rcaValidationService.getLatestValidation(
+          req.params.id,
+          req.params.version,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case RCA validation retrieved',
+          data: validationState
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseRcaValidationHistory(req, res, next) {
+      try {
+        const history = await rcaValidationService.getValidationHistory(
+          req.params.id,
+          req.params.version,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case RCA validation history retrieved',
+          data: history
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async reviewCaseRcaCause(req, res, next) {
+      try {
+        const result = await rcaValidationService.submitHumanReview({
+          caseId: req.params.id,
+          rcaVersionNumber: req.params.version,
+          causeId: req.params.causeId,
+          decision: req.body.decision,
+          justification: req.body.justification,
+          validationVersionId: req.body.validation_version_id || null,
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Human root cause review recorded',
+          data: result
         });
       } catch (error) {
         return next(error);

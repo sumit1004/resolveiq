@@ -9,11 +9,13 @@ import {
 import { requireCsrf } from '../middleware/csrf.js';
 import { handleEvidenceUpload as defaultUploadMiddleware } from '../middleware/upload.js';
 import { validateRequest } from '../middleware/validate.js';
+import { humanReviewInputSchema } from '../agents/schemas/rcaValidationSchemas.js';
 import {
   assignCaseSchema,
   caseIdParamSchema,
   createCaseSchema,
   listCasesQuerySchema,
+  rcaCauseReviewParamSchema,
   rcaVersionParamSchema,
   updateCaseSchema,
   updateCaseStatusSchema
@@ -147,6 +149,36 @@ export function createCaseRoutes({
     requirePermission(PERMISSIONS.RCA_VIEW),
     validateRequest({ params: rcaVersionParamSchema }),
     caseController.getCaseRcaVersion
+  );
+
+  router.post(
+    '/:id/rca/:version/validate',
+    requireCsrf,
+    requirePermission(PERMISSIONS.INVESTIGATION_RUN),
+    validateRequest({ params: rcaVersionParamSchema }),
+    caseController.validateCaseRcaVersion
+  );
+
+  router.get(
+    '/:id/rca/:version/validation',
+    requirePermission(PERMISSIONS.RCA_VIEW),
+    validateRequest({ params: rcaVersionParamSchema }),
+    caseController.getCaseRcaValidation
+  );
+
+  router.get(
+    '/:id/rca/:version/validation/history',
+    requirePermission(PERMISSIONS.RCA_VIEW),
+    validateRequest({ params: rcaVersionParamSchema }),
+    caseController.getCaseRcaValidationHistory
+  );
+
+  router.post(
+    '/:id/rca/:version/causes/:causeId/review',
+    requireCsrf,
+    requirePermission(PERMISSIONS.RCA_REVIEW),
+    validateRequest({ params: rcaCauseReviewParamSchema, body: humanReviewInputSchema }),
+    caseController.reviewCaseRcaCause
   );
 
   router.post(

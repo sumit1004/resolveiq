@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, Play, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Play, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer.jsx';
 import { Card } from '../components/common/Card.jsx';
 import { Button } from '../components/common/Button.jsx';
@@ -13,8 +13,11 @@ import { getCaseByIdRequest, listCasesRequest } from '../services/case.service.j
 import { listCaseEvidenceRequest } from '../services/evidence.service.js';
 import {
   getCaseRcaRequest,
+  getCaseRcaValidationRequest,
   getCaseRcaVersionRequest,
-  runCaseRcaRequest
+  reviewCaseRcaCauseRequest,
+  runCaseRcaRequest,
+  validateCaseRcaVersionRequest
 } from '../services/agent.service.js';
 import { formatTimestamp } from '../utils/formatters.js';
 
@@ -38,6 +41,159 @@ function EvidenceRefList({ refs, fileNameById, label }) {
   );
 }
 
+function CandidateCard({
+  cand,
+  aiValidation,
+  humanReviewsForCandidate,
+  fileNameById,
+  canReview,
+  justificationValue,
+  onJustificationChange,
+  onSubmitReview,
+  reviewSubmittingId
+}) {
+  const latestHumanReview = humanReviewsForCandidate[0] || null;
+  const isSubmitting = reviewSubmittingId === cand.id;
+
+  return (
+    <div
+      style={{
+        border: '1px solid var(--color-border)',
+        borderRadius: 'var(--radius-md)',
+        padding: '12px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px'
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+        <div>
+          <strong>{cand.title}</strong>
+          <div className="form-hint" style={{ marginBottom: 0 }}>
+            Track: {cand.causeTrack === 'occurrence' ? 'Occurrence (Production)' : 'Escape (QC / Detection)'} · Grounding: {cand.groundingType}
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          <StatusBadge status={aiValidation ? aiValidation.validationStatus : cand.validationStatus} />
+          <StatusBadge status={aiValidation ? aiValidation.confidence : cand.confidence} />
+          {latestHumanReview && <StatusBadge status={latestHumanReview.decision} />}
+        </div>
+      </div>
+
+      <p style={{ margin: 0 }}>{cand.description}</p>
+      <p className="form-hint" style={{ margin: 0 }}>
+        {cand.reasoning}
+      </p>
+
+      <EvidenceRefList refs={cand.supportingEvidence} fileNameById={fileNameById} label="RCA Supporting" />
+      <EvidenceRefList refs={cand.contradictingEvidence} fileNameById={fileNameById} label="RCA Contradicting" />
+
+      {aiValidation && (
+        <div
+          style={{
+            backgroundColor: 'var(--color-surface-muted)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius-sm)',
+            padding: '10px',
+            fontSize: '0.88rem'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+            <strong>AI Validation Assessment (Advisory — Not Human Verified)</strong>
+            <span>Coverage: {aiValidation.evidenceCoverage}</span>
+          </div>
+          <p style={{ margin: '4px 0' }}>{aiValidation.validationReasoning}</p>
+          <p style={{ margin: '4px 0' }}>
+            <strong>Confidence Calibration ({aiValidation.confidence}):</strong> {aiValidation.confidenceReasoning}
+          </p>
+          <p style={{ margin: '4px 0' }}>
+            <strong>Counts:</strong> {aiValidation.supportingEvidenceCount} supporting · {aiValidation.contradictingEvidenceCount} contradicting · {aiValidation.missingEvidenceCount} missing
+          </p>
+          <p style={{ margin: '4px 0' }}>
+            <strong>Major Uncertainty:</strong> {aiValidation.majorUncertainty}
+          </p>
+          <EvidenceRefList refs={aiValidation.supportingEvidence} fileNameById={fileNameById} label="Validated Supporting" />
+          <EvidenceRefList refs={aiValidation.contradictingEvidence} fileNameById={fileNameById} label="Validated Contradicting" />
+          {aiValidation.missingEvidence?.length > 0 && (
+            <div style={{ marginTop: '4px' }}>
+              <strong>Missing Evidence:</strong> {aiValidation.missingEvidence.join('; ')}
+            </div>
+          )}
+          {aiValidation.requiredInvestigation?.length > 0 && (
+            <div style={{ marginTop: '4px' }}>
+              <strong>Required Investigation:</strong> {aiValidation.requiredInvestigation.join('; ')}
+            </div>
+          )}
+        </div>
+      )}
+
+      {cand.evidenceGaps?.length > 0 && !aiValidation && (
+        <div style={{ fontSize: '0.85rem' }}>
+          <strong>Evidence Gaps:</strong> {cand.evidenceGaps.join('; ')}
+        </div>
+      )}
+
+      <div
+        style={{
+          borderTop: '1px solid var(--color-border)',
+          paddingTop: '8px',
+          fontSize: '0.88rem'
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+          <strong>Human Review Status:</strong>
+          <span>
+            {latestHumanReview
+              ? `${latestHumanReview.decision} by ${latestHumanReview.reviewerName || 'Quality Manager'} (${formatTimestamp(latestHumanReview.reviewedAt)})`
+              : 'Pending Quality Manager Review'}
+          </span>
+        </div>
+
+        {humanReviewsForCandidate.length > 0 && (
+          <ul style={{ margin: '4px 0 8px 0', paddingLeft: '18px' }}>
+            {humanReviewsForCandidate.map((rev) => (
+              <li key={rev.id}>
+                <strong>{rev.decision}</strong> — {rev.justification} ({rev.reviewerName || rev.reviewedBy}, {formatTimestamp(rev.reviewedAt)})
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {canReview && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
+            <textarea
+              className="form-control"
+              rows={2}
+              placeholder="Mandatory justification (min 10 characters) before verifying or rejecting this cause..."
+              value={justificationValue}
+              onChange={(e) => onJustificationChange(cand.id, e.target.value)}
+              disabled={isSubmitting}
+            />
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <Button
+                variant="primary"
+                disabled={isSubmitting || (justificationValue || '').trim().length < 10}
+                onClick={() => onSubmitReview(cand.id, 'human_verified')}
+              >
+                <CheckCircle2 size={14} />
+                <span>{isSubmitting ? 'Saving...' : 'Mark Human Verified'}</span>
+              </Button>
+              <Button
+                variant="danger"
+                disabled={isSubmitting || (justificationValue || '').trim().length < 10}
+                onClick={() => onSubmitReview(cand.id, 'human_rejected')}
+              >
+                <XCircle size={14} />
+                <span>{isSubmitting ? 'Saving...' : 'Mark Human Rejected'}</span>
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function RootCause() {
   const { caseId } = useParams();
   const navigate = useNavigate();
@@ -50,8 +206,12 @@ export function RootCause() {
   const [activeRca, setActiveRca] = useState(null);
   const [versions, setVersions] = useState([]);
   const [selectedVersion, setSelectedVersion] = useState(null);
+  const [validationState, setValidationState] = useState(null);
+  const [justifications, setJustifications] = useState({});
+  const [reviewSubmittingId, setReviewSubmittingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
+  const [validating, setValidating] = useState(false);
   const [error, setError] = useState('');
 
   const fileNameById = useMemo(() => {
@@ -61,6 +221,19 @@ export function RootCause() {
     }
     return map;
   }, [evidenceFiles]);
+
+  const loadValidationForVersion = useCallback(async (targetCaseId, versionNum) => {
+    if (!targetCaseId || !versionNum) {
+      setValidationState(null);
+      return;
+    }
+    try {
+      const valRes = await getCaseRcaValidationRequest(targetCaseId, versionNum);
+      setValidationState(valRes.data || null);
+    } catch {
+      setValidationState(null);
+    }
+  }, []);
 
   const loadRcaWorkspace = useCallback(async () => {
     setLoading(true);
@@ -73,6 +246,7 @@ export function RootCause() {
         setActiveRca(null);
         setVersions([]);
         setSelectedVersion(null);
+        setValidationState(null);
         return;
       }
 
@@ -87,12 +261,17 @@ export function RootCause() {
       setActiveRca(latest);
       setVersions(rcaRes.data?.versions || []);
       setSelectedVersion(latest?.versionNumber || null);
+      if (latest?.versionNumber) {
+        await loadValidationForVersion(caseId, latest.versionNumber);
+      } else {
+        setValidationState(null);
+      }
     } catch (err) {
       setError(err.message || 'Failed to load Root Cause Analysis data.');
     } finally {
       setLoading(false);
     }
-  }, [caseId]);
+  }, [caseId, loadValidationForVersion]);
 
   useEffect(() => {
     loadRcaWorkspace();
@@ -106,6 +285,7 @@ export function RootCause() {
       const res = await getCaseRcaVersionRequest(caseId, versionNum);
       setActiveRca(res.data?.version || null);
       setSelectedVersion(Number(versionNum));
+      await loadValidationForVersion(caseId, Number(versionNum));
     } catch (err) {
       setError(err.message || 'Unable to load selected RCA version.');
     } finally {
@@ -123,6 +303,9 @@ export function RootCause() {
       setActiveRca(latest);
       setVersions(res.data?.versions || []);
       setSelectedVersion(latest?.versionNumber || null);
+      if (latest?.versionNumber) {
+        await loadValidationForVersion(caseId, latest.versionNumber);
+      }
       addToast({
         title: 'Root Cause Analysis Complete',
         message: `RCA v${latest?.versionNumber || 1} generated (${latest?.analysisStatus || 'completed'}).`,
@@ -140,10 +323,104 @@ export function RootCause() {
     }
   };
 
+  const handleRunValidation = async () => {
+    if (!caseId || !activeRca?.versionNumber) return;
+    setValidating(true);
+    setError('');
+    try {
+      const hasPrev = (validationState?.validationVersions?.length || 0) > 0;
+      const res = await validateCaseRcaVersionRequest(
+        caseId,
+        activeRca.versionNumber,
+        hasPrev ? 'reinvestigation' : 'initial'
+      );
+      setValidationState(res.data || null);
+      addToast({
+        title: 'RCA Validation Complete',
+        message: `Validation v${res.data?.latestValidation?.validationVersionNumber || 1} completed.`,
+        variant: res.data?.latestValidation?.overallStatus === 'insufficient_evidence' ? 'warning' : 'success'
+      });
+    } catch (err) {
+      addToast({
+        title: 'Validation Failed',
+        message: err.message || 'Unable to validate RCA hypotheses.',
+        variant: 'error'
+      });
+    } finally {
+      setValidating(false);
+    }
+  };
+
+  const handleJustificationChange = (causeId, value) => {
+    setJustifications((prev) => ({ ...prev, [causeId]: value }));
+  };
+
+  const handleSubmitReview = async (causeId, decision) => {
+    if (!caseId || !activeRca?.versionNumber) return;
+    const justification = (justifications[causeId] || '').trim();
+    if (justification.length < 10) {
+      addToast({
+        title: 'Justification Required',
+        message: 'Please enter at least 10 characters explaining your verification or rejection.',
+        variant: 'warning'
+      });
+      return;
+    }
+    setReviewSubmittingId(causeId);
+    try {
+      const res = await reviewCaseRcaCauseRequest(caseId, activeRca.versionNumber, causeId, {
+        decision,
+        justification,
+        validation_version_id: validationState?.latestValidation?.id || null
+      });
+      setValidationState((prev) => ({
+        ...(prev || {}),
+        humanReviews: res.data?.humanReviews || []
+      }));
+      setJustifications((prev) => ({ ...prev, [causeId]: '' }));
+      addToast({
+        title: 'Human Review Recorded',
+        message: `Cause marked as ${decision}.`,
+        variant: 'success'
+      });
+    } catch (err) {
+      addToast({
+        title: 'Review Failed',
+        message: err.message || 'Unable to record human review.',
+        variant: 'error'
+      });
+    } finally {
+      setReviewSubmittingId(null);
+    }
+  };
+
+  const latestValidation = validationState?.latestValidation || null;
+  const validationVersions = validationState?.validationVersions || [];
+  const humanReviews = validationState?.humanReviews || [];
+
+  const validationByCandidateId = useMemo(() => {
+    const map = new Map();
+    for (const cv of latestValidation?.candidateValidations || []) {
+      map.set(cv.candidateId, cv);
+    }
+    return map;
+  }, [latestValidation]);
+
+  const reviewsByCandidateId = useMemo(() => {
+    const map = new Map();
+    for (const r of humanReviews) {
+      if (!map.has(r.candidateId)) map.set(r.candidateId, []);
+      map.get(r.candidateId).push(r);
+    }
+    return map;
+  }, [humanReviews]);
+
+  const canReview = hasPermission('rca.review');
+
   return (
     <PageContainer
       title={caseRecord ? `Root Cause Analysis — ${caseRecord.case_number}` : 'Root Cause Analysis'}
-      subtitle="Evidence-grounded Five Whys, 6M Fishbone, and Occurrence vs Escape cause candidates."
+      subtitle="Evidence-grounded Five Whys, 6M Fishbone, Occurrence vs Escape validation, and Quality Manager review."
       breadcrumbs={[
         { label: 'Overview', to: '/' },
         { label: 'Complaints', to: '/complaints' },
@@ -152,7 +429,7 @@ export function RootCause() {
       actions={
         caseId && (
           <>
-            <Button variant="secondary" onClick={loadRcaWorkspace} disabled={loading || running}>
+            <Button variant="secondary" onClick={loadRcaWorkspace} disabled={loading || running || validating}>
               <RefreshCw size={15} />
               <span>Refresh</span>
             </Button>
@@ -160,12 +437,26 @@ export function RootCause() {
               Back to Investigation
             </Link>
             {hasPermission('investigation.run') && (
-              <Button variant="primary" onClick={handleRunRca} disabled={running}>
-                <Play size={15} />
-                <span>
-                  {running ? 'Analyzing...' : versions.length > 0 ? 'Re-run RCA' : 'Generate RCA'}
-                </span>
-              </Button>
+              <>
+                <Button variant="secondary" onClick={handleRunRca} disabled={running || validating}>
+                  <Play size={15} />
+                  <span>
+                    {running ? 'Analyzing...' : versions.length > 0 ? 'Re-run RCA' : 'Generate RCA'}
+                  </span>
+                </Button>
+                {activeRca && (
+                  <Button variant="primary" onClick={handleRunValidation} disabled={running || validating}>
+                    <ShieldCheck size={15} />
+                    <span>
+                      {validating
+                        ? 'Validating...'
+                        : validationVersions.length > 0
+                          ? 'Re-validate Causes'
+                          : 'Validate Causes'}
+                    </span>
+                  </Button>
+                )}
+              </>
             )}
           </>
         )
@@ -183,7 +474,7 @@ export function RootCause() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
               <p className="form-hint" style={{ marginBottom: 0 }}>
-                Select a complaint case to inspect or generate its Five Whys, 6M Fishbone, and Occurrence vs Escape RCA.
+                Select a complaint case to inspect, validate, or review its Five Whys, 6M Fishbone, and Occurrence vs Escape RCA.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {casesList.map((c) => (
@@ -308,6 +599,86 @@ export function RootCause() {
             )}
           </Card>
 
+          <Card
+            title={
+              latestValidation
+                ? `AI Validation & Confidence Calibration (Validation v${latestValidation.validationVersionNumber})`
+                : 'AI Validation & Confidence Calibration'
+            }
+            actions={latestValidation && <StatusBadge status={latestValidation.overallStatus} />}
+          >
+            {!latestValidation ? (
+              <EmptyState
+                title="Cause validation has not been run for this RCA version"
+                description="Click Validate Causes to evaluate Occurrence and Escape candidates independently against evidence."
+              />
+            ) : (
+              <div>
+                <p style={{ marginBottom: '8px' }}>{latestValidation.summary}</p>
+                {latestValidation.overallStatus === 'insufficient_evidence' && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-warning)' }}>
+                    <AlertTriangle size={16} />
+                    <span>Validation returned insufficient evidence; causes remain inconclusive or low confidence.</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+
+          <div className="grid-2col">
+            <Card title="Occurrence Cause Candidates (Production)">
+              {activeRca.occurrenceCauses.length === 0 ? (
+                <EmptyState
+                  title="No occurrence causes identified"
+                  description="Insufficient evidence to propose production occurrence causes."
+                />
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {activeRca.occurrenceCauses.map((cand) => (
+                    <CandidateCard
+                      key={cand.id}
+                      cand={cand}
+                      aiValidation={validationByCandidateId.get(cand.id) || null}
+                      humanReviewsForCandidate={reviewsByCandidateId.get(cand.id) || []}
+                      fileNameById={fileNameById}
+                      canReview={canReview}
+                      justificationValue={justifications[cand.id] || ''}
+                      onJustificationChange={handleJustificationChange}
+                      onSubmitReview={handleSubmitReview}
+                      reviewSubmittingId={reviewSubmittingId}
+                    />
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card title="Escape / Detection Cause Candidates (QC)">
+              {activeRca.escapeCauses.length === 0 ? (
+                <EmptyState
+                  title="No escape causes identified"
+                  description="Insufficient evidence to propose inspection/detection escape causes."
+                />
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {activeRca.escapeCauses.map((cand) => (
+                    <CandidateCard
+                      key={cand.id}
+                      cand={cand}
+                      aiValidation={validationByCandidateId.get(cand.id) || null}
+                      humanReviewsForCandidate={reviewsByCandidateId.get(cand.id) || []}
+                      fileNameById={fileNameById}
+                      canReview={canReview}
+                      justificationValue={justifications[cand.id] || ''}
+                      onJustificationChange={handleJustificationChange}
+                      onSubmitReview={handleSubmitReview}
+                      reviewSubmittingId={reviewSubmittingId}
+                    />
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+
           <Card title="Five Whys Chain">
             {activeRca.fiveWhys.length === 0 ? (
               <EmptyState
@@ -409,113 +780,67 @@ export function RootCause() {
           </Card>
 
           <div className="grid-2col">
-            <Card title="Occurrence Cause Candidates (Production)">
-              {activeRca.occurrenceCauses.length === 0 ? (
-                <EmptyState
-                  title="No occurrence causes identified"
-                  description="Insufficient evidence to propose production occurrence causes."
-                />
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {activeRca.occurrenceCauses.map((cand) => (
-                    <div
-                      key={cand.id}
-                      style={{
-                        border: '1px solid var(--color-border)',
-                        borderRadius: 'var(--radius-md)',
-                        padding: '10px'
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                        <strong>{cand.title}</strong>
-                        <StatusBadge status={cand.validationStatus} />
+            <Card title="Historical RCA Versions">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {versions.map((v) => (
+                  <div
+                    key={v.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '8px 12px',
+                      border: '1px solid var(--color-border)',
+                      borderRadius: 'var(--radius-sm)'
+                    }}
+                  >
+                    <div>
+                      <strong>v{v.versionNumber}</strong> — {v.triggerType} ({v.analysisStatus}, confidence: {v.overallConfidence})
+                      <div className="form-hint" style={{ marginBottom: 0 }}>
+                        {formatTimestamp(v.createdAt)}
                       </div>
-                      <p style={{ margin: '6px 0' }}>{cand.description}</p>
-                      <p className="form-hint" style={{ marginBottom: '4px' }}>
-                        {cand.reasoning} ({cand.groundingType}, confidence: {cand.confidence})
-                      </p>
-                      <EvidenceRefList refs={cand.supportingEvidence} fileNameById={fileNameById} label="Supporting" />
-                      <EvidenceRefList refs={cand.contradictingEvidence} fileNameById={fileNameById} label="Contradicting" />
-                      {cand.evidenceGaps?.length > 0 && (
-                        <div style={{ marginTop: '4px', fontSize: '0.85rem' }}>
-                          <strong>Evidence Gaps:</strong> {cand.evidenceGaps.join('; ')}
-                        </div>
-                      )}
                     </div>
-                  ))}
-                </div>
-              )}
+                    <Button
+                      variant={selectedVersion === v.versionNumber ? 'primary' : 'secondary'}
+                      onClick={() => handleSelectVersion(v.versionNumber)}
+                    >
+                      {selectedVersion === v.versionNumber ? 'Viewing' : 'View Version'}
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </Card>
 
-            <Card title="Escape / Detection Cause Candidates (QC)">
-              {activeRca.escapeCauses.length === 0 ? (
+            <Card title={`Validation History (RCA v${activeRca.versionNumber})`}>
+              {validationVersions.length === 0 ? (
                 <EmptyState
-                  title="No escape causes identified"
-                  description="Insufficient evidence to propose inspection/detection escape causes."
+                  title="No validation runs yet"
+                  description="Validation versions will appear here after running Validate Causes."
                 />
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {activeRca.escapeCauses.map((cand) => (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {validationVersions.map((vv) => (
                     <div
-                      key={cand.id}
+                      key={vv.id}
                       style={{
+                        padding: '8px 12px',
                         border: '1px solid var(--color-border)',
-                        borderRadius: 'var(--radius-md)',
-                        padding: '10px'
+                        borderRadius: 'var(--radius-sm)'
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                        <strong>{cand.title}</strong>
-                        <StatusBadge status={cand.validationStatus} />
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <strong>Validation v{vv.validationVersionNumber}</strong>
+                        <StatusBadge status={vv.overallStatus} />
                       </div>
-                      <p style={{ margin: '6px 0' }}>{cand.description}</p>
-                      <p className="form-hint" style={{ marginBottom: '4px' }}>
-                        {cand.reasoning} ({cand.groundingType}, confidence: {cand.confidence})
+                      <p className="form-hint" style={{ margin: '4px 0 0 0' }}>
+                        {vv.summary} ({formatTimestamp(vv.createdAt)})
                       </p>
-                      <EvidenceRefList refs={cand.supportingEvidence} fileNameById={fileNameById} label="Supporting" />
-                      <EvidenceRefList refs={cand.contradictingEvidence} fileNameById={fileNameById} label="Contradicting" />
-                      {cand.evidenceGaps?.length > 0 && (
-                        <div style={{ marginTop: '4px', fontSize: '0.85rem' }}>
-                          <strong>Evidence Gaps:</strong> {cand.evidenceGaps.join('; ')}
-                        </div>
-                      )}
                     </div>
                   ))}
                 </div>
               )}
             </Card>
           </div>
-
-          <Card title="Historical RCA Versions">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {versions.map((v) => (
-                <div
-                  key={v.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '8px 12px',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: 'var(--radius-sm)'
-                  }}
-                >
-                  <div>
-                    <strong>v{v.versionNumber}</strong> — {v.triggerType} ({v.analysisStatus}, confidence: {v.overallConfidence})
-                    <div className="form-hint" style={{ marginBottom: 0 }}>
-                      {formatTimestamp(v.createdAt)}
-                    </div>
-                  </div>
-                  <Button
-                    variant={selectedVersion === v.versionNumber ? 'primary' : 'secondary'}
-                    onClick={() => handleSelectVersion(v.versionNumber)}
-                  >
-                    {selectedVersion === v.versionNumber ? 'Viewing' : 'View Version'}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </Card>
         </div>
       )}
     </PageContainer>

@@ -162,3 +162,9 @@ export const rcaVersionParamSchema = z.object({
   id: z.string().uuid('Invalid case ID format'),
   version: z.coerce.number().int().positive('Invalid RCA version number')
 });
+
+export const rcaCauseReviewParamSchema = z.object({
+  id: z.string().uuid('Invalid case ID format'),
+  version: z.coerce.number().int().positive('Invalid RCA version number'),
+  causeId: z.string().uuid('Invalid cause candidate ID format')
+});
