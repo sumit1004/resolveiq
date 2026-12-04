@@ -6,7 +6,9 @@ import { getAgentDefinition } from './agentRegistry.js';
 import defaultAgentRunner from './agentRunner.js';
 import { getPrompt } from './prompts/promptRegistry.js';
 import defaultGeminiProvider from './providers/geminiProvider.js';
+import defaultInvestigationService from '../services/investigationService.js';
 import { executeWithStructuredRetry } from './schemas/commonSchemas.js';
+import { runEvidenceInvestigatorAgent } from './specialists/evidenceInvestigatorAgent.js';
 import { runIntakeTriageAgent } from './specialists/intakeTriageAgent.js';
 import { createToolExecutor } from './tools/toolExecutor.js';
 import defaultToolRegistry from './tools/toolRegistry.js';
@@ -16,6 +18,7 @@ export function createOrchestrator({
   contextLoader = defaultContextLoader,
   provider = defaultGeminiProvider,
   toolRegistry = defaultToolRegistry,
+  investigationService = defaultInvestigationService,
   maxSteps = env.AGENT_MAX_STEPS,
   maxToolCalls = env.AGENT_MAX_TOOL_CALLS
 } = {}) {
@@ -73,15 +76,27 @@ export function createOrchestrator({
       };
 
       try {
-        if (agentName === 'intake_triage') {
-          const specialistResult = await runIntakeTriageAgent({
-            runId,
-            caseId,
-            actorUser,
-            toolExecutor,
-            provider,
-            checkLimits
-          });
+        if (agentName === 'intake_triage' || agentName === 'evidence_investigator') {
+          const specialistResult =
+            agentName === 'intake_triage'
+              ? await runIntakeTriageAgent({
+                  runId,
+                  caseId,
+                  actorUser,
+                  toolExecutor,
+                  provider,
+                  checkLimits
+                })
+              : await runEvidenceInvestigatorAgent({
+                  runId,
+                  caseId,
+                  runType,
+                  actorUser,
+                  toolExecutor,
+                  provider,
+                  checkLimits,
+                  investigationService
+                });
           stepsExecuted = specialistResult.stepsExecuted;
           toolCallsCount = specialistResult.toolCallsCount;
 

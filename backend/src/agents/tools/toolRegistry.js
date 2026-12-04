@@ -4,7 +4,10 @@ import defaultActivityService from '../../services/activityService.js';
 import defaultCaseService from '../../services/caseService.js';
 import defaultEvidenceService from '../../services/evidenceService.js';
 import defaultExtractionService from '../../services/extractionService.js';
+import defaultInvestigationService from '../../services/investigationService.js';
 import defaultTriageService from '../../services/triageService.js';
+import { matchDocumentToCase } from '../investigation/evidenceAnalyzer.js';
+import { findingItemSchema } from '../schemas/investigationSchemas.js';
 import {
   evaluateDeterministicSeverity,
   suggestDeterministicRouting,
@@ -22,7 +25,8 @@ export function createToolRegistry({
   evidenceService = defaultEvidenceService,
   extractionService = defaultExtractionService,
   activityService = defaultActivityService,
-  triageService = defaultTriageService
+  triageService = defaultTriageService,
+  investigationService = defaultInvestigationService
 } = {}) {
   const tools = new Map();
 
@@ -241,6 +245,130 @@ export function createToolRegistry({
         actorUser
       });
       return { triageResult };
+    }
+  });
+
+  // Phase 2D Evidence Investigator tools
+  registerTool({
+    name: 'search_evidence',
+    description: 'Searches extracted PDF/CSV content within the authorized case.',
+    inputSchema: z.object({ caseId: z.string().uuid(), query: z.string().trim().min(1) }),
+    outputSchema: z.object({ matches: z.array(z.record(z.any())) }),
+    requiredPermission: PERMISSIONS.EVIDENCE_VIEW,
+    handler: async ({ caseId, query }, { actorUser }) => {
+      const matches = await extractionService.searchCaseEvidence(caseId, { q: query, limit: 25 }, actorUser);
+      return { matches };
+    }
+  });
+
+  registerTool({
+    name: 'extract_file_data',
+    description: 'Retrieves parsed pages/rows for an authorized evidence file.',
+    inputSchema: z.object({ evidenceId: z.string().uuid() }),
+    outputSchema: z.object({ extraction: z.record(z.any()) }),
+    requiredPermission: PERMISSIONS.EVIDENCE_VIEW,
+    handler: async ({ evidenceId }, { actorUser }) => {
+      const extraction = await extractionService.getExtractionByEvidenceId(evidenceId, actorUser);
+      return { extraction };
+    }
+  });
+
+  registerTool({
+    name: 'match_batch_records',
+    description: 'Deterministically matches extracted evidence documents against case part and batch.',
+    inputSchema: z.object({ caseId: z.string().uuid() }),
+    outputSchema: z.object({ matches: z.array(z.record(z.any())) }),
+    requiredPermission: PERMISSIONS.EVIDENCE_VIEW,
+    handler: async ({ caseId }, { actorUser }) => {
+      const caseRecord = await caseService.getCaseById(caseId, actorUser);
+      const files = await evidenceService.listCaseEvidence(caseId, actorUser);
+      const matches = [];
+      for (const f of files.filter((x) => x.processing_status === 'processed')) {
+        const doc = await extractionService.getExtractionByEvidenceId(f.id, actorUser);
+        matches.push(matchDocumentToCase(caseRecord, doc));
+      }
+      return { matches };
+    }
+  });
+
+  registerTool({
+    name: 'search_part_records',
+    description: 'Searches extracted case evidence for occurrences of the case part number.',
+    inputSchema: z.object({ caseId: z.string().uuid(), partNumber: z.string().trim().min(1) }),
+    outputSchema: z.object({ matches: z.array(z.record(z.any())) }),
+    requiredPermission: PERMISSIONS.EVIDENCE_VIEW,
+    handler: async ({ caseId, partNumber }, { actorUser }) => {
+      const matches = await extractionService.searchCaseEvidence(caseId, { q: partNumber, limit: 25 }, actorUser);
+      return { matches };
+    }
+  });
+
+  registerTool({
+    name: 'search_inspection_records',
+    description: 'Searches extracted inspection CSV/PDF chunks for measurement or defect keywords.',
+    inputSchema: z.object({ caseId: z.string().uuid(), keyword: z.string().trim().min(1) }),
+    outputSchema: z.object({ matches: z.array(z.record(z.any())) }),
+    requiredPermission: PERMISSIONS.EVIDENCE_VIEW,
+    handler: async ({ caseId, keyword }, { actorUser }) => {
+      const matches = await extractionService.searchCaseEvidence(caseId, { q: keyword, limit: 25 }, actorUser);
+      return { matches };
+    }
+  });
+
+  registerTool({
+    name: 'find_similar_cases',
+    description: 'Finds historical cases with the same part number within the user access scope.',
+    inputSchema: z.object({ caseId: z.string().uuid() }),
+    outputSchema: z.object({ similarCases: z.array(z.record(z.any())) }),
+    requiredPermission: PERMISSIONS.CASES_VIEW,
+    handler: async ({ caseId }, { actorUser }) => {
+      const similarCases = await investigationService.findSimilarCases(caseId, actorUser);
+      return { similarCases };
+    }
+  });
+
+  registerTool({
+    name: 'save_evidence_finding',
+    description: 'Persists an evidence finding with referentially validated source references.',
+    inputSchema: z.object({
+      caseId: z.string().uuid(),
+      investigationVersionId: z.string().uuid().nullable().optional(),
+      finding: findingItemSchema
+    }),
+    outputSchema: z.object({ savedFinding: z.record(z.any()) }),
+    requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
+    handler: async ({ caseId, investigationVersionId, finding }, { runId, actorUser }) => {
+      const savedFinding = await investigationService.saveEvidenceFinding({
+        caseId,
+        investigationVersionId: investigationVersionId || null,
+        agentRunId: runId,
+        finding,
+        actorUser
+      });
+      return { savedFinding };
+    }
+  });
+
+  registerTool({
+    name: 'create_evidence_request',
+    description: 'Creates a missing-evidence request record for human follow-up.',
+    inputSchema: z.object({
+      caseId: z.string().uuid(),
+      investigationVersionId: z.string().uuid().nullable().optional(),
+      requestedInformation: z.string().trim().min(1).max(255),
+      reason: z.string().trim().min(1),
+      relevantPartBatch: z.string().nullable().optional(),
+      priority: z.enum(['low', 'medium', 'high', 'critical']).default('medium'),
+      reviewedEvidence: z.array(z.string()).default([])
+    }),
+    outputSchema: z.object({ request: z.record(z.any()) }),
+    requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
+    handler: async (input, { actorUser }) => {
+      const request = await investigationService.createEvidenceRequest({
+        ...input,
+        actorUser
+      });
+      return { request };
     }
   });
 

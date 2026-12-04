@@ -1,6 +1,7 @@
 import defaultOrchestrator from '../agents/orchestrator.js';
 import defaultActivityService from '../services/activityService.js';
 import defaultCaseService from '../services/caseService.js';
+import defaultInvestigationService from '../services/investigationService.js';
 import defaultTriageService from '../services/triageService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
@@ -8,7 +9,8 @@ export function createCaseController(
   caseService = defaultCaseService,
   activityService = defaultActivityService,
   triageService = defaultTriageService,
-  orchestrator = defaultOrchestrator
+  orchestrator = defaultOrchestrator,
+  investigationService = defaultInvestigationService
 ) {
   return {
     async createCase(req, res, next) {
@@ -140,6 +142,44 @@ export function createCaseController(
           statusCode: 201,
           message: 'Intake & Triage completed',
           data: { run, triage: latest }
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async getCaseInvestigation(req, res, next) {
+      try {
+        const investigation = await investigationService.getInvestigationState(
+          req.params.id,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Case investigation state retrieved',
+          data: investigation
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async runCaseInvestigation(req, res, next) {
+      try {
+        const run = await orchestrator.executeAgentRun({
+          caseId: req.params.id,
+          agentName: 'evidence_investigator',
+          runType: req.body?.run_type || 'initial',
+          actorUser: req.user
+        });
+        const investigation = await investigationService.getInvestigationState(
+          req.params.id,
+          req.user
+        );
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Evidence investigation completed',
+          data: { run, ...investigation }
         });
       } catch (error) {
         return next(error);

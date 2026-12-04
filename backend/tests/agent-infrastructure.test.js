@@ -376,10 +376,10 @@ describe('Phase 2A AI Foundation & Agent Infrastructure', () => {
     const failRes = await fetch(`${baseUrl}/agents/runs`, {
       method: 'POST',
       headers: { Cookie: qm.cookie, 'X-CSRF-Token': qm.csrf, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ case_id: caseId, agent_name: 'evidence_investigator' })
+      body: JSON.stringify({ case_id: caseId, agent_name: 'execution_compliance' })
     });
     assert.equal(failRes.status, 429);
-    const failedRun = [...db.agentRuns.values()].find((r) => r.agent_name === 'evidence_investigator');
+    const failedRun = [...db.agentRuns.values()].find((r) => r.agent_name === 'execution_compliance');
     assert.equal(failedRun.status, 'failed');
     assert.equal(failedRun.error_code, 'PROVIDER_RATE_LIMITED');
 

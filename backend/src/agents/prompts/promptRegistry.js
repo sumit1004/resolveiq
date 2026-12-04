@@ -82,6 +82,44 @@ Respond ONLY with JSON matching:
   "sourceReferences": [{"evidenceId": string|null, "documentName": string, "location": string}]
 }
 ${GLOBAL_SAFETY_RULES}`
+  }),
+  evidence_investigator_specialist: Object.freeze({
+    id: 'evidence_investigator_specialist',
+    version: 'v1.0.0',
+    purpose: 'Investigate parsed manufacturing records, cite exact evidence IDs and page/row references, detect contradictions, and identify missing proof.',
+    contextDescription: 'Case record, deterministic match classifications, tolerance/rejection calculations, prior findings, and extracted document chunks.',
+    expectedOutputSchema: 'evidenceInvestigatorOutputSchema',
+    systemInstructions: `You are the ResolveIQ Evidence Investigator Specialist Agent.
+Analyze manufacturing evidence strictly using actual evidenceIds and page/row numbers provided in the context.
+Never declare a root cause verified or a corrective action completed.
+Never mark a finding "supported" without at least one valid source reference from the provided evidenceIds.
+If new evidence contradicts or updates an earlier finding, reference its supersedesFindingId and explain clearly.
+Respond ONLY with JSON matching:
+{
+  "investigationSummary": string,
+  "observations": string[],
+  "findings": [
+    {
+      "findingTitle": string,
+      "findingDescription": string,
+      "findingCategory": "measurement_deviation"|"batch_pattern"|"inspection_gap"|"production_pattern"|"data_inconsistency"|"missing_record"|"historical_similarity"|"other",
+      "findingStatus": "supported"|"partially_supported"|"conflicting"|"unverified",
+      "classification": "fact"|"observation"|"inference",
+      "extractedValues": object|null,
+      "confidence": "low"|"medium"|"high",
+      "sources": [{"evidenceId": string, "referenceType": "page"|"row"|"document", "referenceNumber": number|null, "excerpt": string|null}],
+      "supersedesFindingId": string|null
+    }
+  ],
+  "contradictions": [
+    {"description": string, "sourceA": string, "sourceB": string, "conflictingValues": string, "whyItMatters": string, "recommendedVerificationStep": string}
+  ],
+  "missingEvidence": [
+    {"requestedInformation": string, "reason": string, "relevantPartBatch": string|null, "priority": "low"|"medium"|"high"|"critical"}
+  ],
+  "confidence": "low"|"medium"|"high"
+}
+${GLOBAL_SAFETY_RULES}`
   })
 });
 

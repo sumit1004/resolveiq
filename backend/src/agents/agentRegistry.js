@@ -1,5 +1,6 @@
 import { PERMISSIONS } from '../config/permissions.js';
 import { baseAgentResultSchema } from './schemas/commonSchemas.js';
+import { evidenceInvestigatorOutputSchema } from './schemas/investigationSchemas.js';
 import { intakeTriageOutputSchema } from './schemas/triageSchemas.js';
 
 export const AGENT_NAMES = Object.freeze({
@@ -35,10 +36,22 @@ const REGISTERED_AGENTS = new Map([
     {
       name: AGENT_NAMES.EVIDENCE_INVESTIGATOR,
       displayName: 'Evidence Investigator Agent',
-      promptId: 'evidence_analysis',
-      outputSchema: baseAgentResultSchema,
+      promptId: 'evidence_investigator_specialist',
+      outputSchema: evidenceInvestigatorOutputSchema,
       requiredPermission: PERMISSIONS.INVESTIGATION_RUN,
-      allowedTools: ['get_case_snapshot', 'list_case_evidence_metadata']
+      allowedTools: [
+        'get_case_details',
+        'get_case_evidence',
+        'search_evidence',
+        'extract_file_data',
+        'match_batch_records',
+        'search_part_records',
+        'search_inspection_records',
+        'find_similar_cases',
+        'get_case_history',
+        'save_evidence_finding',
+        'create_evidence_request'
+      ]
     }
   ],
   [

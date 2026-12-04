@@ -11,6 +11,17 @@ export function runCaseTriageRequest(caseId, runType = 'initial') {
   });
 }
 
+export function getCaseInvestigationRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/investigation`);
+}
+
+export function runCaseInvestigationRequest(caseId, runType = 'initial') {
+  return apiRequest(`/cases/${caseId}/investigate`, {
+    method: 'POST',
+    body: JSON.stringify({ run_type: runType })
+  });
+}
+
 export function startAgentRunRequest({ case_id, agent_name, run_type = 'initial' }) {
   return apiRequest('/agents/runs', {
     method: 'POST',
