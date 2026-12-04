@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Download, Edit3, Trash2, Upload } from 'lucide-react';
+import { Download, Edit3, Search, Trash2, Upload } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer.jsx';
 import { Card } from '../components/common/Card.jsx';
 import { Button } from '../components/common/Button.jsx';
@@ -25,6 +25,7 @@ import {
   archiveEvidenceRequest,
   getEvidenceDownloadUrl,
   listCaseEvidenceRequest,
+  searchCaseEvidenceRequest,
   uploadCaseEvidenceRequest
 } from '../services/evidence.service.js';
 import { listAssignableUsersRequest } from '../services/user.service.js';
@@ -66,6 +67,9 @@ export function CaseDetails() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [archiveTarget, setArchiveTarget] = useState(null);
+  const [evidenceSearch, setEvidenceSearch] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchingEvidence, setSearchingEvidence] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -179,6 +183,24 @@ export function CaseDetails() {
       await loadAll();
     } catch (err) {
       addToast({ title: 'Archive Failed', message: err.message, variant: 'error' });
+    }
+  };
+
+  const handleEvidenceSearch = async (event) => {
+    event.preventDefault();
+    const q = evidenceSearch.trim();
+    if (!q) {
+      setSearchResults([]);
+      return;
+    }
+    setSearchingEvidence(true);
+    try {
+      const res = await searchCaseEvidenceRequest(id, q);
+      setSearchResults(res.data?.matches || []);
+    } catch (err) {
+      addToast({ title: 'Search Failed', message: err.message, variant: 'error' });
+    } finally {
+      setSearchingEvidence(false);
     }
   };
 
@@ -412,6 +434,48 @@ export function CaseDetails() {
             emptyTitle="No evidence files attached"
             emptyDescription="Upload PDF complaint reports or CSV inspection logs for this case."
           />
+        </Card>
+      </div>
+
+      <div style={{ marginBottom: 'var(--section-gap)' }}>
+        <Card title="Search Extracted Evidence Content">
+          <form className="filter-bar" onSubmit={handleEvidenceSearch} style={{ marginBottom: searchResults.length ? '12px' : 0 }}>
+            <Input
+              name="evidenceSearch"
+              placeholder="Search part, batch, defect, measurement..."
+              value={evidenceSearch}
+              onChange={(e) => setEvidenceSearch(e.target.value)}
+            />
+            <Button type="submit" variant="secondary" disabled={searchingEvidence}>
+              <Search size={14} />
+              <span>{searchingEvidence ? 'Searching...' : 'Search Content'}</span>
+            </Button>
+          </form>
+          {searchResults.length > 0 && (
+            <div style={{ display: 'grid', gap: '8px' }}>
+              {searchResults.map((match) => (
+                <div
+                  key={match.chunkId}
+                  style={{
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '10px',
+                    backgroundColor: 'var(--color-surface-muted)'
+                  }}
+                >
+                  <div style={{ fontSize: '12px', fontWeight: 600 }}>
+                    {match.originalFilename} ·{' '}
+                    {match.referenceType === 'page'
+                      ? `Page ${match.referenceNumber}`
+                      : `Row ${match.referenceNumber}`}
+                  </div>
+                  <div className="form-hint" style={{ marginTop: '4px' }}>
+                    {match.snippet}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
       </div>
 

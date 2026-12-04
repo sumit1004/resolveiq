@@ -97,6 +97,20 @@ export function createCaseRoutes({
     evidenceController.listCaseEvidence
   );
 
+  router.get(
+    '/:id/extracted-content',
+    requirePermission(PERMISSIONS.EVIDENCE_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    evidenceController.listCaseExtractedContent
+  );
+
+  router.get(
+    '/:id/evidence/search',
+    requirePermission(PERMISSIONS.EVIDENCE_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    evidenceController.searchCaseEvidence
+  );
+
   return router;
 }
 

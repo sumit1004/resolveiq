@@ -176,7 +176,8 @@ export function createEvidenceService(
       await caseService.getCaseById(caseId, actorUser);
       const [rows] = await db.query(
         `SELECT e.id, e.case_id, e.original_filename, e.mime_type, e.file_extension,
-                e.file_size, e.document_type, e.processing_status, e.uploaded_by,
+                e.file_size, e.document_type, e.parser_version, e.page_or_row_count,
+                e.extraction_error, e.processed_at, e.processing_status, e.uploaded_by,
                 e.created_at, e.updated_at, u.full_name AS uploaded_by_name
          FROM evidence_files e
          LEFT JOIN users u ON u.id = e.uploaded_by
@@ -197,7 +198,8 @@ export function createEvidenceService(
 
       const [rows] = await db.query(
         `SELECT e.id, e.case_id, e.original_filename, e.mime_type, e.file_extension,
-                e.file_size, e.document_type, e.processing_status, e.uploaded_by,
+                e.file_size, e.document_type, e.parser_version, e.page_or_row_count,
+                e.extraction_error, e.processed_at, e.processing_status, e.uploaded_by,
                 e.created_at, c.case_number, u.full_name AS uploaded_by_name
          FROM evidence_files e
          INNER JOIN cases c ON c.id = e.case_id
@@ -214,6 +216,7 @@ export function createEvidenceService(
       const [rows] = await db.query(
         `SELECT e.id, e.case_id, e.original_filename, e.stored_filename, e.storage_path,
                 e.mime_type, e.file_extension, e.file_size, e.document_type,
+                e.parser_version, e.page_or_row_count, e.extraction_error, e.processed_at,
                 e.processing_status, e.uploaded_by, e.archived_at, e.created_at, e.updated_at,
                 u.full_name AS uploaded_by_name
          FROM evidence_files e
@@ -241,6 +244,10 @@ export function createEvidenceService(
         file_extension: record.file_extension,
         file_size: record.file_size,
         document_type: record.document_type,
+        parser_version: record.parser_version ?? null,
+        page_or_row_count: record.page_or_row_count ?? null,
+        extraction_error: record.extraction_error ?? null,
+        processed_at: record.processed_at ?? null,
         processing_status: record.processing_status,
         uploaded_by: record.uploaded_by,
         uploaded_by_name: record.uploaded_by_name,

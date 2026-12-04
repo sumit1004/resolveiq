@@ -32,3 +32,23 @@ export function archiveEvidenceRequest(evidenceId) {
     method: 'DELETE'
   });
 }
+
+export function processEvidenceRequest(evidenceId, retry = false) {
+  return apiRequest(`/evidence/${evidenceId}/process`, {
+    method: 'POST',
+    body: JSON.stringify({ retry })
+  });
+}
+
+export function getEvidenceExtractionRequest(evidenceId) {
+  return apiRequest(`/evidence/${evidenceId}/extraction`);
+}
+
+export function listCaseExtractedContentRequest(caseId) {
+  return apiRequest(`/cases/${caseId}/extracted-content`);
+}
+
+export function searchCaseEvidenceRequest(caseId, query, limit = 25) {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  return apiRequest(`/cases/${caseId}/evidence/search?${params.toString()}`);
+}

@@ -33,6 +33,21 @@ export function createEvidenceRoutes({
     evidenceController.downloadEvidence
   );
 
+  router.post(
+    '/:id/process',
+    requireCsrf,
+    requirePermission(PERMISSIONS.EVIDENCE_UPLOAD),
+    validateRequest({ params: caseIdParamSchema }),
+    evidenceController.processEvidence
+  );
+
+  router.get(
+    '/:id/extraction',
+    requirePermission(PERMISSIONS.EVIDENCE_VIEW),
+    validateRequest({ params: caseIdParamSchema }),
+    evidenceController.getEvidenceExtraction
+  );
+
   router.delete(
     '/:id',
     requireCsrf,

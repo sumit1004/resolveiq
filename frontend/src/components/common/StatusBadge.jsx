@@ -16,6 +16,7 @@ const STATUS_VARIANT_MAP = {
   waiting_for_evidence: 'warning',
   needs_information: 'warning',
   needs_ocr: 'warning',
+  requires_manual_review: 'warning',
   pending: 'warning',
   pending_approval: 'warning',
   incomplete: 'neutral',
