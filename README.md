@@ -1,38 +1,85 @@
-# ResolveIQ Pre-Development Pack
+# ResolveIQ — Supplier Quality Recovery System
 
-This pack consolidates the current ResolveIQ product blueprint and the ten pre-development deliverables. Treat it as the implementation baseline, not as proof of market validation.
+ResolveIQ is an AI-powered Supplier Quality Recovery System for manufacturing companies to investigate supplier quality complaints, organize evidence, identify root causes, manage corrective actions, and prepare 8D reports.
 
-## Contents
-- `docs/01_PRODUCT_REQUIREMENTS.md` — product scope, users, journeys, requirements and acceptance.
-- `docs/02_UI_UX_SPECIFICATION.md` — page layouts, components, design tokens and states.
-- `docs/03_SYSTEM_ARCHITECTURE.md` — modular monolith, orchestrator, data flow and stack.
-- `docs/04_DATABASE_DESIGN.md` — ER model, tables, state vocabularies and integrity rules.
-- `docs/05_API_SPECIFICATION.md` — REST contracts, permissions and errors.
-- `docs/06_AGENT_ARCHITECTURE.md` — specialist roles, state machine, approvals and adaptation.
-- `docs/07_AI_PROMPTS_AND_TOOLS.md` — global/specialist prompts, JSON contract and tool registry.
-- `docs/08_TESTING_STRATEGY.md` — synthetic demo data, test cases and 3-minute demo.
-- `docs/09_SECURITY_PLAN.md` — security, AI safety and reliability.
-- `docs/10_DEVELOPMENT_ROADMAP.md` — 12-hour sprint, tickets and post-hackathon roadmap.
-- `database/schema.sql`, `database/seed.sql`.
-- `demo-data/` — synthetic complaint/evidence fixtures.
+> **Phase 1A Status:** Establishes the monorepo structure, React + Vite frontend shell, Node.js + Express backend foundation, MySQL UUID schema, migration runner, and seed scripts. AI agents will be implemented in later phases.
 
-## Setup notes
-1. Create an empty MySQL database.
-2. Apply `database/schema.sql`.
-3. Generate a bcrypt hash for a demo password and replace placeholders in `seed.sql`.
-4. Apply `database/seed.sql`.
-5. Copy `.env.example` into backend `.env` and supply secrets locally.
-6. Keep uploaded files outside the public directory and exclude storage from Git.
+## Technology Stack
 
-## Important constraints
-- React + Vite + standard CSS; no Tailwind.
-- Node.js + Express + MySQL.
-- Gemini key remains server-side.
-- One central orchestrator; four logical specialists; no microservices.
-- Model tools are narrow backend functions, never arbitrary SQL/shell/network.
-- Human approval is mandatory for root-cause acceptance, real-world containment, action execution and final report approval.
-- MB-204 records are synthetic. Do not present them as real customer data.
-- Pricing and market gap are hypotheses to validate.
+- **Frontend:** React.js, Vite, JavaScript (ES modules), React Router, Pure Standard CSS, Fetch API
+- **Backend:** Node.js, Express.js, JavaScript (ES modules), `mysql2`, `dotenv`, `cors`, `helmet`, `express-rate-limit`, `zod`, `bcryptjs`
+- **Database:** MySQL 8+ (InnoDB, `utf8mb4`, `CHAR(36)` UUID primary keys)
 
-## Source baseline
-Built from the ResolveIQ Complete Product & Hackathon Blueprint (27-page source document) and the subsequent pre-development checklist. Any change to scope, data model or safety boundary should be reflected in these docs before implementation.
+## Prerequisites
+
+- Node.js v20+ (tested on v24.15.0)
+- npm v10+
+- MySQL Server 8.0+
+
+## Installation
+
+1. Install backend dependencies:
+   ```bash
+   cd backend
+   npm install
+   ```
+2. Install frontend dependencies:
+   ```bash
+   cd ../frontend
+   npm install
+   ```
+
+## Environment Setup
+
+1. Copy `.env.example` to `.env` in the repository root:
+   ```bash
+   cp .env.example .env
+   ```
+2. Update `.env` with your local MySQL credentials and a strong `SESSION_SECRET` (at least 16 characters).
+
+## Database Creation, Migrations & Seeding
+
+1. Create an empty MySQL database matching `DB_NAME` (default `resolveiq`):
+   ```sql
+   CREATE DATABASE IF NOT EXISTS resolveiq CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+2. Check database connectivity:
+   ```bash
+   cd backend
+   npm run db:check
+   ```
+3. Run migrations:
+   ```bash
+   npm run db:migrate
+   ```
+4. Seed demo data (generates real bcrypt hashes for demo users and inserts synthetic case `RQ-2026-0001`):
+   ```bash
+   npm run db:seed
+   ```
+
+## Running the Application
+
+- **Backend** (default `http://localhost:5000`):
+  ```bash
+  cd backend
+  npm run dev
+  ```
+- **Frontend** (default `http://localhost:5173`):
+  ```bash
+  cd frontend
+  npm run dev
+  ```
+- **Health Check:** `GET http://localhost:5000/api/health`
+
+## Documentation
+
+- [Architecture Overview](docs/architecture.md)
+- [Database Design](docs/database-design.md)
+- [API Conventions](docs/api-conventions.md)
+- Pre-development blueprint deliverables are preserved in `docs/01_*.md` through `docs/10_*.md`.
+
+## Troubleshooting
+
+- **Startup fails with environment validation error:** Ensure `.env` exists at the repository root and all variables from `.env.example` are set.
+- **Health endpoint returns `503` (`database: disconnected`):** Verify MySQL 8 is running and `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` in `.env` are accurate.
+- **Migration checksum mismatch:** Do not edit already-applied SQL migration files; create a new numbered migration file instead.
