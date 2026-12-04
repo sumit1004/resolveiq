@@ -11,6 +11,17 @@ function isConfiguredApiKey(apiKey) {
   );
 }
 
+function sanitizeDiagnosticMessage(message, apiKey) {
+  if (!message) return null;
+  let text = String(message);
+  if (typeof apiKey === 'string' && apiKey.trim()) {
+    text = text.split(apiKey.trim()).join('[REDACTED]');
+  }
+  text = text.replace(/([?&]key=)[^&\s"']+/gi, '$1[REDACTED]');
+  text = text.replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[REDACTED]');
+  return text;
+}
+
 export function categorizeProviderError(error) {
   if (error instanceof AgentError) {
     return error;
@@ -129,6 +140,19 @@ export function createGeminiProvider({
         latencyMs: Date.now() - startTime
       };
     } catch (error) {
+      const httpStatus = error?.status ?? error?.statusCode ?? null;
+      const sdkErrorCode = error?.code ?? error?.error?.code ?? error?.error?.status ?? null;
+      const sdkErrorMessage = sanitizeDiagnosticMessage(error?.message, apiKey);
+
+      console.error(
+        JSON.stringify({
+          httpStatus,
+          sdkErrorCode,
+          sdkErrorMessage,
+          model
+        })
+      );
+
       throw categorizeProviderError(error);
     } finally {
       if (timeoutHandle) clearTimeout(timeoutHandle);

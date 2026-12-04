@@ -42,6 +42,7 @@ const { createAgentRunner } = await import('../src/agents/agentRunner.js');
 const { createOrchestrator } = await import('../src/agents/orchestrator.js');
 const { createAgentContextLoader } = await import('../src/agents/agentContext.js');
 const { hashPassword } = await import('../src/utils/password.js');
+const { estimateModelCost } = await import('../src/config/pricing.js');
 
 function createAgentInMemoryDb() {
   const users = new Map();
@@ -268,6 +269,104 @@ describe('Phase 2A AI Foundation & Agent Infrastructure', () => {
     assert.equal(categorizeProviderError({ status: 429, message: 'rate limit' }).code, 'PROVIDER_RATE_LIMITED');
     assert.equal(categorizeProviderError({ status: 404, message: 'model not found' }).code, 'PROVIDER_MODEL_UNAVAILABLE');
     assert.equal(categorizeProviderError({ name: 'AbortError', message: 'timeout' }).code, 'PROVIDER_TIMEOUT');
+  });
+
+  it('logs sanitized provider diagnostics without exposing secrets or changing AgentError', async () => {
+    const fakeApiKey = 'AIzaSyFakeSecretKey1234567890ABCDEF';
+    const loggedEntries = [];
+    const originalConsoleError = console.error;
+    console.error = (...args) => {
+      loggedEntries.push(args.join(' '));
+    };
+
+    try {
+      const provider = createGeminiProvider({
+        apiKey: fakeApiKey,
+        defaultModel: 'gemini-2.5-flash',
+        maxRetries: 0,
+        clientFactory: () => ({
+          models: {
+            generateContent: async () => {
+              const err = new Error(
+                `models/gemini-2.5-flash is not found for key=${fakeApiKey} https://example.test?key=${fakeApiKey}`
+              );
+              err.status = 404;
+              err.code = 'NOT_FOUND';
+              err.headers = { 'x-goog-api-key': fakeApiKey, authorization: 'Bearer secret-token' };
+              err.request = { contents: 'TOP_SECRET_PROMPT_CONTENT' };
+              throw err;
+            }
+          }
+        })
+      });
+
+      await assert.rejects(
+        () =>
+          provider.generateStructuredContent({
+            prompt: 'TOP_SECRET_PROMPT_CONTENT',
+            systemInstruction: 'SENSITIVE_SYSTEM_INSTRUCTION'
+          }),
+        (err) =>
+          err.code === 'PROVIDER_MODEL_UNAVAILABLE' &&
+          err.message === 'Configured AI model is unavailable' &&
+          err.statusCode === 502
+      );
+
+      assert.equal(loggedEntries.length, 1);
+      const parsedLog = JSON.parse(loggedEntries[0]);
+      assert.deepEqual(Object.keys(parsedLog).sort(), [
+        'httpStatus',
+        'model',
+        'sdkErrorCode',
+        'sdkErrorMessage'
+      ]);
+      assert.equal(parsedLog.httpStatus, 404);
+      assert.equal(parsedLog.sdkErrorCode, 'NOT_FOUND');
+      assert.equal(parsedLog.model, 'gemini-2.5-flash');
+      assert.ok(parsedLog.sdkErrorMessage.includes('[REDACTED]'));
+      assert.ok(!loggedEntries[0].includes(fakeApiKey));
+      assert.ok(!loggedEntries[0].includes('x-goog-api-key'));
+      assert.ok(!loggedEntries[0].includes('Bearer secret-token'));
+      assert.ok(!loggedEntries[0].includes('TOP_SECRET_PROMPT_CONTENT'));
+      assert.ok(!loggedEntries[0].includes('SENSITIVE_SYSTEM_INSTRUCTION'));
+    } finally {
+      console.error = originalConsoleError;
+    }
+  });
+
+  it('estimates model cost for gemini-3.5-flash-lite and preserves pricing fallback', () => {
+    const estimate = estimateModelCost({
+      modelName: 'gemini-3.5-flash-lite',
+      inputTokens: 1_000_000,
+      outputTokens: 500_000
+    });
+    assert.deepEqual(estimate, {
+      estimatedCostUsd: 1.55,
+      isEstimate: true,
+      pricingAvailable: true
+    });
+
+    const smallEstimate = estimateModelCost({
+      modelName: 'gemini-3.5-flash-lite',
+      inputTokens: 10_000,
+      outputTokens: 2_000
+    });
+    assert.deepEqual(smallEstimate, {
+      estimatedCostUsd: 0.008,
+      isEstimate: true,
+      pricingAvailable: true
+    });
+
+    const unknownEstimate = estimateModelCost({
+      modelName: 'unknown-model',
+      inputTokens: 1000,
+      outputTokens: 1000
+    });
+    assert.deepEqual(unknownEstimate, {
+      estimatedCostUsd: null,
+      isEstimate: true,
+      pricingAvailable: false
+    });
   });
 
   it('validates structured AI responses, extracts fenced JSON, and retries invalid output', async () => {
