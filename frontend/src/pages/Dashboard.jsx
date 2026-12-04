@@ -53,8 +53,10 @@ export function Dashboard() {
     { label: 'Open Cases', value: summary?.totals?.openCases ?? '—' },
     { label: 'Active Investigations', value: summary?.totals?.activeInvestigations ?? '—' },
     { label: 'Waiting for Evidence', value: summary?.totals?.waitingForEvidence ?? '—' },
-    { label: 'Pending Approvals', value: summary?.totals?.pendingApprovals ?? '—' },
-    { label: 'Overdue Actions', value: summary?.totals?.overdueActions ?? '—' }
+    { label: 'Evidence Failures', value: summary?.totals?.evidenceFailures ?? '—' },
+    { label: 'Completed Agent Runs', value: summary?.totals?.completedAgentRuns ?? '—' },
+    { label: 'Failed Agent Runs', value: summary?.totals?.failedAgentRuns ?? '—' },
+    { label: 'Findings Created', value: summary?.totals?.findingsCreated ?? '—' }
   ];
 
   const recentColumns = [

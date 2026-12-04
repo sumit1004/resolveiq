@@ -6,6 +6,9 @@ import { getAgentDefinition } from './agentRegistry.js';
 import defaultAgentRunner from './agentRunner.js';
 import { getPrompt } from './prompts/promptRegistry.js';
 import defaultGeminiProvider from './providers/geminiProvider.js';
+import defaultCaseService from '../services/caseService.js';
+import defaultEvidenceService from '../services/evidenceService.js';
+import defaultExtractionService from '../services/extractionService.js';
 import defaultInvestigationService from '../services/investigationService.js';
 import { executeWithStructuredRetry } from './schemas/commonSchemas.js';
 import { runEvidenceInvestigatorAgent } from './specialists/evidenceInvestigatorAgent.js';
@@ -18,6 +21,9 @@ export function createOrchestrator({
   contextLoader = defaultContextLoader,
   provider = defaultGeminiProvider,
   toolRegistry = defaultToolRegistry,
+  caseService = defaultCaseService,
+  evidenceService = defaultEvidenceService,
+  extractionService = defaultExtractionService,
   investigationService = defaultInvestigationService,
   maxSteps = env.AGENT_MAX_STEPS,
   maxToolCalls = env.AGENT_MAX_TOOL_CALLS
@@ -173,6 +179,68 @@ export function createOrchestrator({
         });
         throw error;
       }
+    },
+
+    async runFullPhase2Investigation({ caseId, runType = 'initial', actorUser }) {
+      // 1. Validate case access & complaint data
+      const caseRecord = await caseService.getCaseById(caseId, actorUser);
+      const files = await evidenceService.listCaseEvidence(caseId, actorUser);
+
+      // 2. Process any pending/uploaded evidence before investigation
+      for (const file of files) {
+        if (file.processing_status === 'uploaded' || file.processing_status === 'pending') {
+          try {
+            await extractionService.processEvidence(file.id, actorUser);
+          } catch {
+            // Failed extraction is persisted on evidence_files; continue safely
+          }
+        }
+      }
+
+      // Check for extraction failures before running Evidence Investigator
+      const refreshedFiles = await evidenceService.listCaseEvidence(caseId, actorUser);
+      const failedFiles = refreshedFiles.filter((f) => f.processing_status === 'failed');
+
+      // 3. Execute Intake & Triage Specialist
+      const triageRun = await this.executeAgentRun({
+        caseId,
+        agentName: 'intake_triage',
+        runType,
+        actorUser
+      });
+
+      if (failedFiles.length > 0) {
+        return {
+          status: 'waiting_for_evidence',
+          reason: `${failedFiles.length} evidence file(s) failed extraction and must be resolved before Evidence Investigation.`,
+          triageRun,
+          investigationRun: null
+        };
+      }
+
+      // 4. Execute Evidence Investigator Specialist
+      const investigationRun = await this.executeAgentRun({
+        caseId,
+        agentName: 'evidence_investigator',
+        runType,
+        actorUser
+      });
+
+      // 5. Update case status if still in 'new' or 'under_review'
+      if (caseRecord.status === 'new' || caseRecord.status === 'under_review') {
+        await caseService.updateCaseStatus(
+          caseId,
+          'investigating',
+          'Phase 2 AI Intake & Evidence Investigation completed',
+          actorUser
+        );
+      }
+
+      return {
+        status: 'completed',
+        triageRun,
+        investigationRun
+      };
     }
   };
 }

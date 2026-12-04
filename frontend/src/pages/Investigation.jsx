@@ -13,7 +13,8 @@ import { getCaseByIdRequest } from '../services/case.service.js';
 import { listCaseEvidenceRequest } from '../services/evidence.service.js';
 import {
   getCaseInvestigationRequest,
-  runCaseInvestigationRequest
+  runCaseInvestigationRequest,
+  runFullWorkflowRequest
 } from '../services/agent.service.js';
 import { formatTimestamp } from '../utils/formatters.js';
 
@@ -53,6 +54,29 @@ export function Investigation() {
   useEffect(() => {
     loadWorkspace();
   }, [loadWorkspace]);
+
+  const handleRunFullWorkflow = async () => {
+    if (!caseId) return;
+    setRunning(true);
+    try {
+      const hasPrior = (investigation?.versions?.length || 0) > 0;
+      const res = await runFullWorkflowRequest(caseId, hasPrior ? 'reinvestigation' : 'initial');
+      addToast({
+        title: res.data?.status === 'completed' ? 'Full Investigation Complete' : 'Workflow Paused',
+        message: res.message,
+        variant: res.data?.status === 'completed' ? 'success' : 'warning'
+      });
+      await loadWorkspace();
+    } catch (err) {
+      addToast({
+        title: 'Workflow Failed',
+        message: err.message || 'Unable to execute Phase 2 workflow.',
+        variant: 'error'
+      });
+    } finally {
+      setRunning(false);
+    }
+  };
 
   const handleRunInvestigation = async () => {
     if (!caseId) return;
@@ -105,16 +129,28 @@ export function Investigation() {
               <span>Refresh</span>
             </Button>
             {hasPermission('investigation.run') && (
-              <Button variant="primary" onClick={handleRunInvestigation} disabled={running}>
-                <Play size={15} />
-                <span>
-                  {running
-                    ? 'Investigating...'
-                    : versions.length > 0
-                      ? 'Re-run Investigation'
-                      : 'Run Evidence Investigation'}
-                </span>
-              </Button>
+              <>
+                <Button variant="secondary" onClick={handleRunInvestigation} disabled={running}>
+                  <Play size={15} />
+                  <span>
+                    {running
+                      ? 'Investigating...'
+                      : versions.length > 0
+                        ? 'Re-run Evidence Only'
+                        : 'Run Evidence Only'}
+                  </span>
+                </Button>
+                <Button variant="primary" onClick={handleRunFullWorkflow} disabled={running}>
+                  <Play size={15} />
+                  <span>
+                    {running
+                      ? 'Running...'
+                      : versions.length > 0
+                        ? 'Re-run Full Workflow'
+                        : 'Run Full Investigation'}
+                  </span>
+                </Button>
+              </>
             )}
           </>
         )

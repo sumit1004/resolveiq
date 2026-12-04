@@ -74,3 +74,13 @@ npm install
 - [Tool Registry](docs/tool-registry.md)
 - [Backend & Gemini Setup](backend/README.md)
 - [Phase 1 Completion Report](docs/phase-1-completion-report.md)
+- [Phase 2 Completion Report](docs/phase-2-completion-report.md)
+
+## Demo Execution (Synthetic MB-204 Workflow)
+
+1. Start backend (`cd backend && npm run dev`) and frontend (`cd frontend && npm run dev`).
+2. Sign in as `quality@resolveiq.demo` (default seeded password `ResolveIQ@2026!`).
+3. Open **Complaints** -> **Create Complaint** (or open seeded case `RIQ-2026-000001`).
+4. Upload synthetic fixtures from `demo-data/` (`complaint.pdf`, `inspection.csv`, `production.csv`).
+5. Click **Run Full Investigation** in the Investigation Workspace to execute Intake & Triage + Evidence Investigation.
+6. Upload `demo-data/calibration.pdf` and click **Re-run Full Workflow** to verify adaptive re-investigation and preserved history.

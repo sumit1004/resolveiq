@@ -112,6 +112,14 @@ export function createCaseRoutes({
   );
 
   router.post(
+    '/:id/run-workflow',
+    requireCsrf,
+    requirePermission(PERMISSIONS.INVESTIGATION_RUN),
+    validateRequest({ params: caseIdParamSchema }),
+    caseController.runFullWorkflow
+  );
+
+  router.post(
     '/:id/evidence',
     requireCsrf,
     requirePermission(PERMISSIONS.EVIDENCE_UPLOAD),

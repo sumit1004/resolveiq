@@ -22,6 +22,13 @@ export function runCaseInvestigationRequest(caseId, runType = 'initial') {
   });
 }
 
+export function runFullWorkflowRequest(caseId, runType = 'initial') {
+  return apiRequest(`/cases/${caseId}/run-workflow`, {
+    method: 'POST',
+    body: JSON.stringify({ run_type: runType })
+  });
+}
+
 export function startAgentRunRequest({ case_id, agent_name, run_type = 'initial' }) {
   return apiRequest('/agents/runs', {
     method: 'POST',

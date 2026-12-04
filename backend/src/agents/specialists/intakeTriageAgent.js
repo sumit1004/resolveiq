@@ -15,7 +15,6 @@ export async function runIntakeTriageAgent({
   let toolCallsCount = 0;
 
   const callTool = async (toolName, input) => {
-    stepsExecuted += 1;
     toolCallsCount += 1;
     checkLimits(stepsExecuted, toolCallsCount);
     return toolExecutor.executeTool({
@@ -25,7 +24,9 @@ export async function runIntakeTriageAgent({
     });
   };
 
-  // 1. Gather case details & deterministic validations via allowlisted tools
+  // Step 1: Gather case details & deterministic validations via allowlisted tools
+  stepsExecuted += 1;
+  checkLimits(stepsExecuted, toolCallsCount);
   const { caseRecord } = await callTool('get_case_details', { caseId });
   const validation = await callTool('validate_complaint_fields', { caseId });
   const { files } = await callTool('get_case_evidence', { caseId });
@@ -106,7 +107,9 @@ export async function runIntakeTriageAgent({
     new Set([...(validation.missingFields || []), ...(aiOut.missingInformation || [])])
   );
 
-  // 5. Persist versioned triage result via allowlisted tool
+  // Step 3: Persist versioned triage result via allowlisted tool
+  stepsExecuted += 1;
+  checkLimits(stepsExecuted, toolCallsCount);
   const { triageResult } = await callTool('save_triage_result', {
     caseId,
     originalFields: {

@@ -184,6 +184,26 @@ export function createCaseController(
       } catch (error) {
         return next(error);
       }
+    },
+
+    async runFullWorkflow(req, res, next) {
+      try {
+        const result = await orchestrator.runFullPhase2Investigation({
+          caseId: req.params.id,
+          runType: req.body?.run_type || 'initial',
+          actorUser: req.user
+        });
+        return sendSuccess(res, {
+          statusCode: 201,
+          message:
+            result.status === 'completed'
+              ? 'Full Phase 2 investigation workflow completed'
+              : 'Workflow paused: evidence extraction requires attention',
+          data: result
+        });
+      } catch (error) {
+        return next(error);
+      }
     }
   };
 }

@@ -11,6 +11,7 @@ export function createDashboardService(
       const isPrivileged =
         actorUser.role === ROLES.ADMIN || actorUser.role === ROLES.QUALITY_MANAGER;
       const scopeWhere = isPrivileged ? '' : 'WHERE (c.assigned_to = ? OR c.created_by = ?)';
+      const scopeAnd = isPrivileged ? '' : 'AND (c.assigned_to = ? OR c.created_by = ?)';
       const scopeParams = isPrivileged ? [] : [actorUser.id, actorUser.id];
 
       const [statusRows] = await db.query(
@@ -39,12 +40,38 @@ export function createDashboardService(
         scopeParams
       );
 
+      const [evidenceFailRows] = await db.query(
+        `SELECT COUNT(*) AS count
+         FROM evidence_files ef
+         INNER JOIN cases c ON c.id = ef.case_id
+         WHERE ef.archived_at IS NULL AND ef.processing_status = 'failed' ${scopeAnd}`,
+        scopeParams
+      );
+
+      const [agentRunRows] = await db.query(
+        `SELECT r.status, COUNT(*) AS count
+         FROM agent_runs r
+         INNER JOIN cases c ON c.id = r.case_id
+         ${scopeWhere}
+         GROUP BY r.status`,
+        scopeParams
+      );
+
+      const [findingsCountRows] = await db.query(
+        `SELECT COUNT(*) AS count
+         FROM evidence_findings f
+         INNER JOIN cases c ON c.id = f.case_id
+         ${scopeWhere}`,
+        scopeParams
+      );
+
       const recentActivity = await activityService.listRecentActivities(
         8,
         isPrivileged ? null : actorUser.id
       );
 
       const statusMap = new Map(statusRows.map((r) => [r.status, Number(r.count)]));
+      const runMap = new Map(agentRunRows.map((r) => [r.status, Number(r.count)]));
       const totalComplaints = statusRows.reduce((acc, r) => acc + Number(r.count), 0);
       const closedCount = statusMap.get('closed') || 0;
 
@@ -57,6 +84,10 @@ export function createDashboardService(
             (statusMap.get('waiting_for_evidence') || 0) +
             (statusMap.get('waiting_for_information') || 0),
           pendingApprovals: statusMap.get('pending_approval') || 0,
+          evidenceFailures: Number(evidenceFailRows[0]?.count || 0),
+          completedAgentRuns: runMap.get('completed') || 0,
+          failedAgentRuns: runMap.get('failed') || 0,
+          findingsCreated: Number(findingsCountRows[0]?.count || 0),
           overdueActions: 0
         },
         statusDistribution: statusRows.map((r) => ({

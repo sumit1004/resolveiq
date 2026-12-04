@@ -335,6 +335,9 @@ function createPhase1DInMemoryDb() {
       if (normalized.includes('FROM cases c') && normalized.includes('LIMIT 5')) {
         return [[...cases.values()].slice(0, 5)];
       }
+      if (normalized.includes("ef.processing_status = 'failed'") || normalized.includes('FROM agent_runs r') || normalized.includes('FROM evidence_findings f')) {
+        return [[{ count: 0 }]];
+      }
 
       throw new Error(`Unhandled mock SQL: ${normalized}`);
     }
