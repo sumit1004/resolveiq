@@ -14,9 +14,12 @@
   flex-direction: column;
   padding: var(--space-4);
   flex-shrink: 0;
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  bottom: 0;
   height: 100vh;
+  z-index: var(--z-sticky);
   overflow-y: auto;
 }
 
@@ -60,12 +63,10 @@
 }
 
 .app-nav-section {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--color-text-muted);
-  padding: var(--space-3) var(--space-3) var(--space-1);
+  padding: var(--space-4) var(--space-3) var(--space-1);
 }
 
 .app-nav-link {
@@ -96,6 +97,7 @@
 .app-main {
   flex: 1;
   min-width: 0;
+  margin-left: var(--sidebar-width);
   display: flex;
   flex-direction: column;
 }
@@ -824,6 +826,10 @@
 }
 
 @media (max-width: 960px) {
+  .app-main {
+    margin-left: 0;
+  }
+
   .app-sidebar {
     position: fixed;
     left: 0;

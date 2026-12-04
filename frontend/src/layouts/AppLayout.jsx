@@ -140,7 +140,7 @@ export function AppLayout() {
                         `app-nav-link ${isActive ? 'app-nav-link--active' : ''}`.trim()
                       }
                     >
-                      <Icon size={16} aria-hidden="true" />
+                      <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
                       <span>{item.label}</span>
                     </NavLink>
                   );
