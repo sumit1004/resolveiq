@@ -198,16 +198,55 @@ export function Dashboard() {
           </Card>
 
           <Card title="Recent Activity & System Health">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-              <StatusBadge status={health?.status || 'unknown'} />
-              <StatusBadge status={health?.database?.status || 'unknown'} />
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '12px',
+                paddingBottom: '12px',
+                marginBottom: '12px',
+                borderBottom: '1px solid var(--color-border)',
+                fontSize: '12px',
+                color: 'var(--color-text-secondary)'
+              }}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                API <StatusBadge status={health?.status || 'unknown'} />
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                Database <StatusBadge status={health?.database?.status || 'unknown'} />
+              </span>
             </div>
             {summary?.recentActivity?.length ? (
-              <ul style={{ margin: 0, paddingLeft: '18px' }}>
+              <div style={{ display: 'grid', gap: '10px' }}>
                 {summary.recentActivity.map((act) => (
-                  <li key={act.id}>{act.message}</li>
+                  <div
+                    key={act.id}
+                    style={{
+                      paddingBottom: '10px',
+                      borderBottom: '1px solid var(--color-border)',
+                      fontSize: '13px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '2px' }}>
+                      <Link to={`/cases/${act.case_id}`} style={{ fontWeight: 600 }}>
+                        {act.case_number || 'Case'}
+                      </Link>
+                      <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                        {formatTimestamp(act.created_at)}
+                      </span>
+                    </div>
+                    <div style={{ color: 'var(--color-text-primary)' }}>
+                      {act.description || act.message || act.event_type}
+                    </div>
+                    {act.actor_name && (
+                      <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                        By {act.actor_name}
+                      </div>
+                    )}
+                  </div>
                 ))}
-              </ul>
+              </div>
             ) : (
               <p className="form-hint" style={{ marginBottom: 0 }}>
                 No recent activity events recorded yet.
