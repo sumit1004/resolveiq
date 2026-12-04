@@ -1,0 +1,13 @@
+# ResolveIQ — Competitive Analysis
+
+> **Honesty Rule:** Publicly observable product categories are separated from unverified pricing/adoption assumptions. No competitor pricing is fabricated.
+
+| Category | Target Customer | Core Capabilities | Deployment Complexity | Pricing Availability | Ease of Adoption (SME) | Evidence Traceability | Workflow Ownership & Approval | Suitability for Indian SMEs |
+|---|---|---|---|---|---|---|---|---|
+| **Enterprise QMS** (e.g., MasterControl, ETQ, Veeva) | Large global enterprises | Full document control, audit, training, CAPA, complaints | High (months of consulting) | Custom enterprise quotes (not self-serve) | Low (heavy IT/admin overhead) | High (document-centric) | Strict, complex configurable workflows | **Low** (cost & complexity too high) |
+| **Supplier Quality / CAPA SaaS** (e.g., Arena, Qualio, QT9) | Mid-market regulated manufacturers / med-tech | Non-conformance, CAPA, supplier portals, compliance logs | Medium | Mostly sales-led quotes; some tiered plans | Medium | Medium–High | Structured CAPA approval & e-signatures | **Medium** (often US/EU-priced, broader than needed) |
+| **8D Report Tools** | Quality engineers needing formatted forms | Static 8D form filling & PDF export | Low | Low-cost templates or niche SaaS | High | Low (manual copy-paste) | Weak (no execution/verification enforcement) | **Medium** (solves formatting, not investigation/follow-up) |
+| **ERP Quality Modules** (e.g., SAP QM, Tally/basic ERPs) | Companies already running that ERP | Lot inspection, material blocks, basic NCR codes | High (SAP) / Basic (Tally) | Bundled or add-on module | Low–Medium | Low for narrative/PDF evidence | ERP-centric, poor shop-floor 8D UX | **Low–Medium** (SMEs rarely use SAP QM effectively) |
+| **Excel & Email / WhatsApp** | Majority of Indian SME suppliers (Assumption) | Free-form 8D templates, manual tracking | Zero | Free (existing Office/Google) | Very High | Very Low (broken links, version chaos) | Informal; actions frequently slip | **High status quo**, high hidden rework cost |
+| **Generic AI Assistants** (ChatGPT / Gemini web) | Individual engineers | Ad-hoc text drafting & 5-Why brainstorming | Zero | Free / ~\$20/mo individual | High | None (no case DB, no chunk citations) | None (no RBAC, audit log, or approval gates) | **Unsafe** for controlled multi-user quality records |
+| **ResolveIQ** | Indian SME manufacturers (50–500 staff) | Evidence extraction, AI-assisted 5-Why/Fishbone, CAPA, human gates, 8D | Low–Medium (single SaaS workspace) | Hypothesis: ₹1,999–₹12,999/mo (unvalidated) | Designed for low-friction QM/SQE use | **High** (chunk-level citations) | **Built-in** RBAC + human approval + verification | **High target fit** (pending pilot validation) |
