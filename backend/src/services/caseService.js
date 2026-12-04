@@ -35,15 +35,15 @@ export function createCaseService(db = defaultPool, activityService = defaultAct
   async function generateNextCaseNumber(connection) {
     const year = new Date().getUTCFullYear();
     await connection.query(
-      `INSERT INTO case_sequences (seq_year, last_value) VALUES (?, 1)
-       ON DUPLICATE KEY UPDATE last_value = last_value + 1`,
+      `INSERT INTO case_sequences (seq_year, current_value) VALUES (?, 1)
+       ON DUPLICATE KEY UPDATE current_value = current_value + 1`,
       [year]
     );
     const [rows] = await connection.query(
-      'SELECT last_value FROM case_sequences WHERE seq_year = ? FOR UPDATE',
+      'SELECT current_value FROM case_sequences WHERE seq_year = ? FOR UPDATE',
       [year]
     );
-    const seq = rows[0]?.last_value || 1;
+    const seq = rows[0]?.current_value || 1;
     return formatCaseNumber(year, seq);
   }
 

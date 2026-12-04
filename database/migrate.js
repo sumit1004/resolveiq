@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import pool, { closeDatabasePool } from '../backend/src/config/database.js';
+import pool, { closeDatabasePool, ensureDatabaseExists } from '../backend/src/config/database.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,6 +34,7 @@ function splitSqlStatements(sql) {
 }
 
 async function runMigrations() {
+  await ensureDatabaseExists();
   const connection = await pool.getConnection();
   try {
     await ensureMigrationsTable(connection);

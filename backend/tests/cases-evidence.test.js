@@ -115,9 +115,9 @@ function createPhase1DInMemoryDb() {
         caseSequences.set(year, (caseSequences.get(year) || 0) + 1);
         return [{ affectedRows: 1 }];
       }
-      if (normalized.startsWith('SELECT last_value FROM case_sequences')) {
+      if (normalized.startsWith('SELECT current_value FROM case_sequences')) {
         const [year] = params;
-        return [[{ last_value: caseSequences.get(year) || 1 }]];
+        return [[{ current_value: caseSequences.get(year) || 1 }]];
       }
 
       // Cases

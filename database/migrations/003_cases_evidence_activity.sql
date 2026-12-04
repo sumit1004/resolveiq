@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS case_sequences (
   seq_year INT UNSIGNED NOT NULL PRIMARY KEY,
-  last_value BIGINT UNSIGNED NOT NULL DEFAULT 0
+  current_value BIGINT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Normalize any legacy case statuses before updating ENUM

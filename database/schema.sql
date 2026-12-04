@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE TABLE IF NOT EXISTS case_sequences (
   seq_year INT UNSIGNED NOT NULL PRIMARY KEY,
-  last_value BIGINT UNSIGNED NOT NULL DEFAULT 0
+  current_value BIGINT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS cases (
@@ -139,17 +139,27 @@ CREATE TABLE IF NOT EXISTS agent_runs (
   case_id CHAR(36) NOT NULL,
   agent_name VARCHAR(80) NOT NULL,
   run_type ENUM('initial', 'reinvestigation', 'report', 'verification') NOT NULL,
-  status ENUM('queued', 'running', 'waiting', 'completed', 'failed', 'cancelled') NOT NULL DEFAULT 'queued',
+  status ENUM('queued', 'running', 'waiting_for_input', 'completed', 'failed', 'cancelled') NOT NULL DEFAULT 'queued',
   input_snapshot JSON NULL,
   output_json JSON NULL,
   prompt_version VARCHAR(40) NULL,
   model_name VARCHAR(80) NULL,
+  input_tokens INT UNSIGNED NULL,
+  output_tokens INT UNSIGNED NULL,
+  estimated_cost DECIMAL(12, 6) NULL,
   started_at DATETIME(3) NULL,
   completed_at DATETIME(3) NULL,
+  duration_ms INT UNSIGNED NULL,
+  steps_executed INT UNSIGNED NOT NULL DEFAULT 0,
+  tool_calls_count INT UNSIGNED NOT NULL DEFAULT 0,
   error_message TEXT NULL,
+  error_code VARCHAR(80) NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  created_by CHAR(36) NULL,
   INDEX idx_agent_runs_case_id (case_id),
-  CONSTRAINT fk_agent_runs_case_id FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE RESTRICT ON UPDATE CASCADE
+  INDEX idx_agent_runs_case_agent_status (case_id, agent_name, status),
+  CONSTRAINT fk_agent_runs_case_id FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT fk_agent_runs_created_by FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS agent_logs (

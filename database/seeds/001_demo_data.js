@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { hashPassword } from '../backend/src/utils/password.js';
+import { hashPassword } from '../../backend/src/utils/password.js';
 
 const DEMO_PASSWORD = process.env.DEMO_USER_PASSWORD || 'ResolveIQ@2026!';
 
@@ -109,8 +109,8 @@ export async function seedDemoData(connection) {
   );
 
   await connection.query(
-    `INSERT INTO case_sequences (seq_year, last_value) VALUES (2026, 1)
-     ON DUPLICATE KEY UPDATE last_value = GREATEST(last_value, 1)`
+    `INSERT INTO case_sequences (seq_year, current_value) VALUES (2026, 1)
+     ON DUPLICATE KEY UPDATE current_value = GREATEST(current_value, 1)`
   );
 
   console.log('✅ Seeded demo users (with bcrypt hashes) and synthetic case RQ-2026-0001.');

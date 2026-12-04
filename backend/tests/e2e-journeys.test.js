@@ -113,8 +113,8 @@ function createE2EDb() {
         caseSequences.set(year, (caseSequences.get(year) || 0) + 1);
         return [{ affectedRows: 1 }];
       }
-      if (normalized.startsWith('SELECT last_value FROM case_sequences')) {
-        return [[{ last_value: caseSequences.get(params[0]) || 1 }]];
+      if (normalized.startsWith('SELECT current_value FROM case_sequences')) {
+        return [[{ current_value: caseSequences.get(params[0]) || 1 }]];
       }
 
       if (normalized.startsWith('INSERT INTO cases')) {
