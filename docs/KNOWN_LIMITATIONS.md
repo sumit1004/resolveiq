@@ -2,8 +2,9 @@
 
 ## Honest Scope & Unwired External Channels
 
-1. **External Email & WhatsApp Delivery Not Wired**
-   - While `intake_source` supports values such as `internal_email` and `internal_phone`, automated inbound email parsing (IMAP/SMTP webhooks) and outbound email/WhatsApp notification delivery are **not** wired in this release. Notifications are delivered in-app via `/api/notifications` and `/inbox`.
+1. **Inbound Email Parsing & WhatsApp Delivery Not Wired**
+   - Outbound transactional email delivery is configured via **Resend** (`RESEND_API_KEY`, `EMAIL_FROM` in `backend/src/services/emailService.js`) for portal complaint confirmations and notification alerts.
+   - Automated inbound email parsing (IMAP/SMTP webhooks) and WhatsApp notification delivery remain unwired in this release.
 2. **Live Gemini Execution Depends on Outbound Network & API Key**
    - In offline or network-restricted environments (or when `RUN_LIVE_GEMINI_TEST=false`), live Gemini API calls are not executed in automated tests; deterministic/mocked or fallback paths are used for test verification.
 3. **Public Portal Assumes Organization Slug**

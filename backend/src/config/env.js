@@ -58,7 +58,11 @@ const baseEnvSchema = z.object({
   AGENT_MAX_TOOL_CALLS: z.coerce.number().int().min(1).max(50).default(12),
   AGENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
   AGENT_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(128).max(16384).default(2048),
-  AGENT_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2)
+  AGENT_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+
+  // Outbound Email Delivery (Resend)
+  RESEND_API_KEY: z.string().optional().default(''),
+  EMAIL_FROM: z.string().trim().min(1).default('ResolveIQ <onboarding@resend.dev>')
 });
 
 /**

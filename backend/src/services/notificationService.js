@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import defaultPool from '../config/database.js';
+import defaultEmailService from './emailService.js';
 
-export function createNotificationService(db = defaultPool) {
+export function createNotificationService(db = defaultPool, { emailService = defaultEmailService } = {}) {
   return {
     async notifyUser({
       organizationId,
@@ -34,7 +35,25 @@ export function createNotificationService(db = defaultPool) {
             idempotencyKey
           ]
         );
-        return { created: res.affectedRows > 0 };
+        const created = res.affectedRows > 0;
+        if (created && emailService?.isConfigured?.()) {
+          db.query('SELECT email, full_name FROM users WHERE id = ? LIMIT 1', [userId])
+            .then(([userRows]) => {
+              const recipient = userRows?.[0];
+              if (recipient?.email) {
+                return emailService.sendNotificationEmail({
+                  to: recipient.email,
+                  recipientName: recipient.full_name,
+                  title,
+                  body,
+                  actionUrl
+                });
+              }
+              return null;
+            })
+            .catch(() => {});
+        }
+        return { created };
       } catch {
         return { created: false };
       }

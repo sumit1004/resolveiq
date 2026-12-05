@@ -54,6 +54,20 @@ export function createAuthController(authService = defaultAuthService) {
       });
     },
 
+    async session(req, res) {
+      const authenticated = Boolean(req.user);
+      return sendSuccess(res, {
+        statusCode: 200,
+        message: authenticated ? 'Active session retrieved' : 'No active session',
+        data: {
+          authenticated,
+          user: req.user || null,
+          permissions: req.user?.permissions || [],
+          expiresAt: req.session?.expiresAt || null
+        }
+      });
+    },
+
     async changePassword(req, res, next) {
       try {
         const { currentPassword, newPassword } = req.body;

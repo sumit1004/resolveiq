@@ -11,6 +11,10 @@ export function logoutRequest() {
   return apiRequest('/auth/logout', { method: 'POST' });
 }
 
+export function fetchSessionRequest() {
+  return apiRequest('/auth/session');
+}
+
 export function fetchCurrentUserRequest() {
   return apiRequest('/auth/me');
 }

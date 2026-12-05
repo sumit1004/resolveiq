@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  fetchCurrentUserRequest,
+  fetchSessionRequest,
   loginRequest,
   logoutRequest
 } from '../services/auth.service.js';
@@ -15,7 +15,7 @@ export function AuthProvider({ children }) {
   const refreshUser = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await fetchCurrentUserRequest();
+      const response = await fetchSessionRequest();
       setUser(response.data?.user || null);
       setPermissions(response.data?.permissions || []);
     } catch {

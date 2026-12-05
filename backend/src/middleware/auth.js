@@ -54,6 +54,43 @@ export function createAuthMiddleware(sessionService = defaultSessionService) {
     }
   }
 
+  async function optionalAuth(req, res, next) {
+    try {
+      const cookies = parseCookies(req.headers.cookie);
+      const rawToken = cookies[SESSION_COOKIE_NAME];
+
+      if (!rawToken) {
+        req.session = null;
+        req.user = null;
+        return next();
+      }
+
+      const result = await sessionService.findActiveSessionByToken(rawToken);
+      if (!result || result.expiredOrRevoked || result.user.status !== 'active') {
+        if (result && (result.expiredOrRevoked || result.user.status !== 'active')) {
+          clearAuthCookies(res);
+        }
+        req.session = null;
+        req.user = null;
+        return next();
+      }
+
+      sessionService.touchSessionActivity(result.session.id).catch(() => {});
+
+      req.session = result.session;
+      req.user = {
+        ...sanitizeUser(result.user),
+        permissions: getPermissionsForRole(result.user.role)
+      };
+
+      return next();
+    } catch {
+      req.session = null;
+      req.user = null;
+      return next();
+    }
+  }
+
   function requirePermission(permission) {
     return (req, _res, next) => {
       if (!req.user) {
@@ -141,6 +178,7 @@ export function createAuthMiddleware(sessionService = defaultSessionService) {
 
   return {
     requireAuth,
+    optionalAuth,
     requirePermission,
     requireAnyPermission,
     requireRole,
@@ -151,6 +189,7 @@ export function createAuthMiddleware(sessionService = defaultSessionService) {
 const defaultAuthMiddleware = createAuthMiddleware();
 export const {
   requireAuth,
+  optionalAuth,
   requirePermission,
   requireAnyPermission,
   requireRole,

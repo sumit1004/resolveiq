@@ -3,6 +3,7 @@ import defaultPool from '../config/database.js';
 import { AppError } from '../utils/apiResponse.js';
 import { hashToken } from '../utils/cookies.js';
 import defaultCaseService from './caseService.js';
+import defaultEmailService from './emailService.js';
 import defaultEvidenceService from './evidenceService.js';
 import defaultNotificationService from './notificationService.js';
 
@@ -34,6 +35,7 @@ export function createIntakeService({
   caseService = defaultCaseService,
   evidenceService = defaultEvidenceService,
   notificationService = defaultNotificationService,
+  emailService = defaultEmailService,
   onAfterIntake = null
 } = {}) {
   async function findPotentialDuplicates({ organizationId, partNumber, batchNumber, complaintReference }) {
@@ -217,6 +219,22 @@ export function createIntakeService({
         actionUrl: `/cases/${createdCase.id}`,
         idempotencyPrefix: `intake:${createdCase.id}`
       });
+
+      if (createPortalToken && portalStatusToken && payload.customer_contact_email && emailService?.isConfigured?.()) {
+        const baseUrl = String(
+          process.env.PUBLIC_APP_URL || process.env.FRONTEND_URL || 'http://localhost:5173'
+        ).replace(/\/+$/, '');
+        emailService
+          .sendPortalConfirmationEmail({
+            to: payload.customer_contact_email,
+            customerName: payload.customer_contact_name,
+            caseNumber: createdCase.case_number,
+            partNumber: payload.part_number,
+            batchNumber: payload.batch_number,
+            statusUrl: `${baseUrl}/portal/status/${portalStatusToken}`
+          })
+          .catch(() => {});
+      }
 
       let autonomousStatus = 'not_triggered';
       if (triggerAutonomousTriage && typeof onAfterIntake === 'function') {
