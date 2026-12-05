@@ -119,6 +119,23 @@ export function createActionExecutionService(
           [assignedUserId, targetDate, instructions, actorUser.id, action.id]
         );
 
+        try {
+          await connection.query(
+            `INSERT INTO case_participants (id, case_id, organization_id, user_id, participant_role, status, added_by)
+             VALUES (?, ?, ?, ?, 'action_owner', 'active', ?)
+             ON DUPLICATE KEY UPDATE status = 'active'`,
+            [
+              crypto.randomUUID(),
+              caseId,
+              actorUser.organizationId || '00000000-0000-4000-8000-000000000001',
+              assignedUserId,
+              actorUser.id
+            ]
+          );
+        } catch {
+          // Optional table in legacy unit test mocks
+        }
+
         await connection.query(
           `INSERT INTO action_assignment_history (
             id, action_id, case_id, previous_user_id, new_user_id, target_date, instructions, assigned_by

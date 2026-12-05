@@ -35,30 +35,23 @@ export function AppLayout() {
 
   const navGroups = [
     {
-      label: 'Operations',
+      label: 'Workspace',
       items: [
-        { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, permission: 'dashboard.view' },
-        { to: '/complaints', label: 'Complaints', icon: ShieldAlert, permission: 'cases.view' },
-        { to: '/evidence', label: 'Evidence', icon: FolderOpen, permission: 'evidence.view' },
-        { to: '/investigations', label: 'Investigations', icon: Activity, permission: 'cases.view' },
-        { to: '/root-cause', label: 'Root Cause', icon: GitBranch, permission: 'rca.view' },
-        { to: '/actions', label: 'Corrective Actions', icon: CheckSquare, permission: 'actions.view' }
+        { to: '/inbox', label: 'Inbox', icon: Bell, permission: null },
+        { to: '/my-work', label: 'My Work', icon: CheckSquare, permission: null },
+        { to: '/complaints', label: 'All Cases', icon: ShieldAlert, permission: 'cases.view' }
       ]
     },
     {
-      label: 'Governance & AI',
+      label: 'Settings & Admin',
       items: [
-        { to: '/approvals', label: 'Approvals', icon: ClipboardCheck, permission: 'actions.approve' },
-        { to: '/reports', label: 'Reports', icon: FileSpreadsheet, permission: 'reports.view' },
-        { to: '/agent-activity', label: 'Agent Activity', icon: Bot, permission: 'cases.view' }
-      ]
-    },
-    {
-      label: 'Administration',
-      items: [
-        { to: '/organization', label: 'Organization', icon: Building2, permission: null },
-        { to: '/billing', label: 'Billing & Usage', icon: CreditCard, permission: null },
-        { to: '/users', label: 'Users', icon: Users, permission: 'users.view' },
+        ...(user?.role === 'admin'
+          ? [
+              { to: '/organization', label: 'Organization', icon: Building2, permission: null },
+              { to: '/billing', label: 'Billing & Usage', icon: CreditCard, permission: null },
+              { to: '/users', label: 'Users', icon: Users, permission: 'users.view' }
+            ]
+          : []),
         { to: '/settings', label: 'Settings', icon: Settings, permission: null }
       ]
     }

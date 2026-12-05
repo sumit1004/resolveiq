@@ -9,6 +9,7 @@ import defaultCompliance8dService from '../services/compliance8dService.js';
 import defaultRcaService from '../services/rcaService.js';
 import defaultRcaValidationService from '../services/rcaValidationService.js';
 import defaultTriageService from '../services/triageService.js';
+import defaultIntakeService from '../services/intakeService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 export function createCaseController(
@@ -25,6 +26,28 @@ export function createCaseController(
   compliance8dService = defaultCompliance8dService
 ) {
   return {
+    async createUnifiedIntake(req, res, next) {
+      try {
+        const files = req.file ? [req.file] : Array.isArray(req.files) ? req.files : [];
+        const result = await defaultIntakeService.submitUnifiedComplaint({
+          organizationId: req.user.organizationId || null,
+          payload: req.body || {},
+          files,
+          intakeSource: req.body?.intake_source || 'other',
+          actorUser: req.user,
+          createPortalToken: false,
+          triggerAutonomousTriage: false
+        });
+        return sendSuccess(res, {
+          statusCode: 201,
+          message: 'Complaint registered via unified intake',
+          data: result
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
     async createCase(req, res, next) {
       try {
         const created = await caseService.createCase(req.body, req.user);

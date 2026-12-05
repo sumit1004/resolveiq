@@ -13,6 +13,7 @@ import defaultInvestigationService from '../services/investigationService.js';
 import defaultActionPlanService from '../services/actionPlanService.js';
 import defaultRcaService from '../services/rcaService.js';
 import defaultRcaValidationService from '../services/rcaValidationService.js';
+import defaultNotificationService from '../services/notificationService.js';
 import { executeWithStructuredRetry } from './schemas/commonSchemas.js';
 import { runActionPlannerAgent } from './specialists/actionPlannerAgent.js';
 import { runEvidenceInvestigatorAgent } from './specialists/evidenceInvestigatorAgent.js';
@@ -34,6 +35,7 @@ export function createOrchestrator({
   rcaService = defaultRcaService,
   rcaValidationService = defaultRcaValidationService,
   actionPlanService = defaultActionPlanService,
+  notificationService = defaultNotificationService,
   maxSteps = env.AGENT_MAX_STEPS,
   maxToolCalls = env.AGENT_MAX_TOOL_CALLS
 } = {}) {
@@ -270,6 +272,15 @@ export function createOrchestrator({
       });
 
       if (failedFiles.length > 0) {
+        await notificationService.notifyQualityManagers({
+          organizationId: caseRecord.organization_id || actorUser.organizationId,
+          caseId,
+          notificationType: 'agent_attention_required',
+          title: `Evidence extraction attention needed (${caseRecord.case_number})`,
+          body: `${failedFiles.length} evidence file(s) failed extraction.`,
+          actionUrl: `/cases/${caseId}?tab=evidence`,
+          idempotencyPrefix: `evfail:${caseId}:${triageRun?.id || 'run'}`
+        });
         return {
           status: 'waiting_for_evidence',
           reason: `${failedFiles.length} evidence file(s) failed extraction and must be resolved before Evidence Investigation.`,
@@ -295,6 +306,16 @@ export function createOrchestrator({
           actorUser
         );
       }
+
+      await notificationService.notifyQualityManagers({
+        organizationId: caseRecord.organization_id || actorUser.organizationId,
+        caseId,
+        notificationType: 'investigation_ready',
+        title: `Investigation ready for review (${caseRecord.case_number})`,
+        body: 'AI Triage and Evidence Investigation completed. Human review is required.',
+        actionUrl: `/cases/${caseId}?tab=investigation`,
+        idempotencyPrefix: `invdone:${caseId}:${investigationRun?.id || 'run'}`
+      });
 
       return {
         status: 'completed',

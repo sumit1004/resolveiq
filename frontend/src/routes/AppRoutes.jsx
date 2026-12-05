@@ -3,6 +3,10 @@ import { ProtectedRoute } from '../components/common/ProtectedRoute.jsx';
 import { AppLayout } from '../layouts/AppLayout.jsx';
 import { Login } from '../pages/Login.jsx';
 import { Landing } from '../pages/Landing.jsx';
+import { Inbox } from '../pages/Inbox.jsx';
+import { MyWork } from '../pages/MyWork.jsx';
+import { CustomerPortal } from '../pages/CustomerPortal.jsx';
+import { CustomerStatus } from '../pages/CustomerStatus.jsx';
 import { Dashboard } from '../pages/Dashboard.jsx';
 import { Complaints } from '../pages/Complaints.jsx';
 import { ComplaintIntake } from '../pages/ComplaintIntake.jsx';
@@ -25,6 +29,8 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/portal/:orgSlug" element={<CustomerPortal />} />
+      <Route path="/portal/status/:token" element={<CustomerStatus />} />
 
       <Route
         element={
@@ -33,6 +39,8 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       >
+        <Route path="/inbox" element={<Inbox />} />
+        <Route path="/my-work" element={<MyWork />} />
         <Route
           path="/dashboard"
           element={

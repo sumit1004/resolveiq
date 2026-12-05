@@ -1,12 +1,14 @@
-# ResolveIQ — Known Limitations
+# ResolveIQ V2 — Known Limitations & Boundaries
 
-1. **Sandbox Network Restriction for Live Gemini Calls:**
-   - The deterministic test suite (`RUN_LIVE_GEMINI_TEST=false npm test`) mocks Gemini responses. Live Gemini API integration (`gemini.live.test.js` with `RUN_LIVE_GEMINI_TEST=true`) requires outbound internet access and a valid paid/enabled `GEMINI_API_KEY` outside a network-restricted sandbox.
-2. **Scanned / Image-Only PDFs:**
-   - Deterministic PDF extraction handles text-based PDFs. Scanned image-only PDFs without embedded text are flagged as `requires_manual_review` rather than running external OCR.
-3. **No External Notification or ERP Integrations:**
-   - Notifications, action assignments, and 8D reports are persisted internally in MySQL and surfaced in the UI; external email/Slack webhooks, ERP/MES sync, and background cron reminders are not wired.
-4. **Estimated AI Cost Tracking:**
-   - Token usage and USD cost figures (`src/config/pricing.js`) are estimates based on configured per-1M-token rates (`gemini-3.5-flash-lite`: `$0.30` input / `$2.50` output), not reconciled against live Google Cloud billing APIs.
-5. **Single-Region Modular Monolith:**
-   - File uploads use local disk storage (`backend/uploads` / configured storage root) rather than distributed object storage (S3/GCS).
+## Honest Scope & Unwired External Channels
+
+1. **External Email & WhatsApp Delivery Not Wired**
+   - While `intake_source` supports values such as `internal_email` and `internal_phone`, automated inbound email parsing (IMAP/SMTP webhooks) and outbound email/WhatsApp notification delivery are **not** wired in this release. Notifications are delivered in-app via `/api/notifications` and `/inbox`.
+2. **Live Gemini Execution Depends on Outbound Network & API Key**
+   - In offline or network-restricted environments (or when `RUN_LIVE_GEMINI_TEST=false`), live Gemini API calls are not executed in automated tests; deterministic/mocked or fallback paths are used for test verification.
+3. **Public Portal Assumes Organization Slug**
+   - Customers access the public complaint portal via `/portal/:orgSlug` and track status via `/portal/status/:token`. Organizations must have a valid `slug` configured.
+4. **Legacy Routes Preserved**
+   - Existing pre-V2 routes remain mounted in `frontend/src/routes/AppRoutes.jsx` for backward compatibility, even though the primary V2 sidebar highlights `Inbox`, `My Work`, `All Cases`, and `Settings & Admin`.
+5. **Local MySQL 8 Authentication Note**
+   - `backend/src/config/database.js` includes a local non-production `allowPublicKeyRetrieval` setting for `localhost`/`127.0.0.1` MySQL 8 connections without TLS; production deployments should use TLS (`ssl` option).

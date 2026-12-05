@@ -101,7 +101,12 @@ export const createCaseSchema = z
     complaint_date: optionalDateString,
     response_deadline: optionalDateString,
     severity: z.enum(CASE_SEVERITIES).default('medium'),
-    additional_notes: optionalTrimmedString(5000)
+    additional_notes: optionalTrimmedString(5000),
+    intake_source: optionalTrimmedString(60),
+    customer_contact_name: optionalTrimmedString(150),
+    customer_contact_email: optionalTrimmedString(190),
+    customer_contact_phone: optionalTrimmedString(60),
+    shipment_reference: optionalTrimmedString(100)
   })
   .superRefine(applyCaseCrossFieldValidation);
 

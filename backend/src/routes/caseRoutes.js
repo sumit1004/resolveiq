@@ -56,6 +56,14 @@ export function createCaseRoutes({
   );
 
   router.post(
+    '/intake',
+    requireCsrf,
+    requirePermission(PERMISSIONS.CASES_CREATE),
+    validateRequest({ body: createCaseSchema }),
+    caseController.createUnifiedIntake
+  );
+
+  router.post(
     '/',
     requireCsrf,
     requirePermission(PERMISSIONS.CASES_CREATE),
@@ -299,7 +307,7 @@ export function createCaseRoutes({
   router.post(
     '/:id/actions/:actionId/completion-evidence',
     requireCsrf,
-    requirePermission(PERMISSIONS.EVIDENCE_UPLOAD),
+    requirePermission(PERMISSIONS.ACTIONS_VIEW),
     validateRequest({ params: caseActionParamSchema }),
     uploadMiddleware,
     validateRequest({ body: completionEvidenceBodySchema }),

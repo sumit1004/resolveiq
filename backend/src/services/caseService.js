@@ -35,7 +35,13 @@ export function canUserAccessCase(user, caseRecord) {
   if (user.role === ROLES.ADMIN || user.role === ROLES.QUALITY_MANAGER) {
     return true;
   }
-  return caseRecord.assigned_to === user.id || caseRecord.created_by === user.id;
+  if (caseRecord.assigned_to === user.id || caseRecord.created_by === user.id) {
+    return true;
+  }
+  return (
+    Array.isArray(caseRecord.participant_user_ids) &&
+    caseRecord.participant_user_ids.includes(user.id)
+  );
 }
 
 export function createCaseService(db = defaultPool, activityService = defaultActivityService) {
@@ -240,6 +246,21 @@ export function createCaseService(db = defaultPool, activityService = defaultAct
       const caseRecord = rows[0];
       if (!caseRecord) {
         throw new AppError('Case not found', { statusCode: 404, code: 'CASE_NOT_FOUND' });
+      }
+
+      try {
+        const [participantRows] = await db.query(
+          `SELECT cp.user_id, cp.participant_role, u.full_name, u.email, u.role
+           FROM case_participants cp
+           INNER JOIN users u ON u.id = cp.user_id
+           WHERE cp.case_id = ? AND cp.status = 'active'`,
+          [id]
+        );
+        caseRecord.participants = participantRows || [];
+        caseRecord.participant_user_ids = (participantRows || []).map((p) => p.user_id);
+      } catch {
+        caseRecord.participants = [];
+        caseRecord.participant_user_ids = [];
       }
 
       if (!canUserAccessCase(actorUser, caseRecord)) {

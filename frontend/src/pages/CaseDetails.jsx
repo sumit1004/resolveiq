@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Download, Edit3, Search, Trash2, Upload } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer.jsx';
 import { Card } from '../components/common/Card.jsx';
@@ -53,6 +53,8 @@ const STATUS_TRANSITIONS = {
 
 export function CaseDetails() {
   const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') || 'overview';
   const { hasPermission } = useAuth();
   const { addToast } = useToast();
 
@@ -308,6 +310,116 @@ export function CaseDetails() {
         </div>
       }
     >
+      <div
+        role="tablist"
+        aria-label="Case Workspace Sections"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '8px',
+          marginBottom: '20px',
+          paddingBottom: '12px',
+          borderBottom: '1px solid var(--color-border)'
+        }}
+      >
+        {[
+          { key: 'overview', label: '1. Overview' },
+          { key: 'investigation', label: '2. Agent Investigation' },
+          { key: 'evidence', label: `3. Evidence (${files.length})` },
+          { key: 'decisions', label: '4. Decisions' },
+          { key: 'actions', label: '5. Actions' },
+          { key: 'report', label: '6. Report (8D)' }
+        ].map((tab) => (
+          <Button
+            key={tab.key}
+            role="tab"
+            aria-selected={activeTab === tab.key}
+            variant={activeTab === tab.key ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setSearchParams({ tab: tab.key })}
+          >
+            {tab.label}
+          </Button>
+        ))}
+      </div>
+
+      {activeTab === 'investigation' && (
+        <Card title="Agent Investigation & Hypotheses" style={{ marginBottom: '20px' }}>
+          <p className="form-hint">
+            Triage status: <strong>{triage ? 'Completed' : 'Not yet run'}</strong>
+            {triage?.recommended_severity ? ` · Recommended severity: ${triage.recommended_severity}` : ''}
+          </p>
+          {triage?.complaint_summary && <p>{triage.complaint_summary}</p>}
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <Link to={`/investigations/${caseData.id}`} className="btn btn-primary">
+              Open Full Investigation &amp; Findings
+            </Link>
+            <Link to={`/root-cause/${caseData.id}`} className="btn btn-secondary">
+              Open 5-Why &amp; 6M Root Cause
+            </Link>
+          </div>
+        </Card>
+      )}
+
+      {activeTab === 'decisions' && (
+        <Card title="Human Decisions & Approvals" style={{ marginBottom: '20px' }}>
+          <p className="form-hint">
+            AI recommendations require explicit human review. Self-approval is prohibited.
+          </p>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <Link to={`/root-cause/${caseData.id}`} className="btn btn-secondary">
+              Review Root Causes
+            </Link>
+            <Link to={`/actions/${caseData.id}`} className="btn btn-primary">
+              Review &amp; Approve CAPA Plan
+            </Link>
+          </div>
+        </Card>
+      )}
+
+      {activeTab === 'actions' && (
+        <Card title="Corrective Actions & Verification" style={{ marginBottom: '20px' }}>
+          <p className="form-hint">
+            Manage action owners, execution progress, completion evidence, and effectiveness verification.
+          </p>
+          <Link to={`/actions/${caseData.id}`} className="btn btn-primary">
+            Open Actions &amp; Verification Panel
+          </Link>
+        </Card>
+      )}
+
+      {activeTab === 'report' && (
+        <Card title="D0–D8 Report & Closure" style={{ marginBottom: '20px' }}>
+          <p className="form-hint">
+            Review D0–D8 completeness, missing information warnings, and final human closure gate.
+          </p>
+          <Link to={`/reports/${caseData.id}`} className="btn btn-primary">
+            Open 8D Report &amp; Closure
+          </Link>
+        </Card>
+      )}
+
+      {Array.isArray(caseData.participants) && caseData.participants.length > 0 && activeTab === 'overview' && (
+        <Card title={`Case Participants (${caseData.participants.length})`} style={{ marginBottom: '20px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {caseData.participants.map((p) => (
+              <span
+                key={p.user_id}
+                style={{
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-sm)',
+                  padding: '4px 10px',
+                  fontSize: '12px',
+                  backgroundColor: 'var(--color-surface-muted)'
+                }}
+              >
+                <strong>{p.full_name}</strong> ({p.participant_role})
+              </span>
+            ))}
+          </div>
+        </Card>
+      )}
+
       <div className="grid-2col">
         <Card title="Case Information">
           {isEditing ? (

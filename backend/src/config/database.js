@@ -1,12 +1,18 @@
 import mysql from 'mysql2/promise';
 import env from './env.js';
 
+const isLocalNonProdHost =
+  env.NODE_ENV !== 'production' && (env.DB_HOST === 'localhost' || env.DB_HOST === '127.0.0.1');
+const allowPublicKeyRetrieval =
+  process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true' || isLocalNonProdHost;
+
 const pool = mysql.createPool({
   host: env.DB_HOST,
   port: env.DB_PORT,
   user: env.DB_USER,
   password: env.DB_PASSWORD,
   database: env.DB_NAME,
+  allowPublicKeyRetrieval,
   waitForConnections: true,
   connectionLimit: env.DB_POOL_LIMIT || 10,
   maxIdle: env.DB_POOL_LIMIT || 10,
@@ -47,6 +53,7 @@ export async function ensureDatabaseExists() {
     port: env.DB_PORT,
     user: env.DB_USER,
     password: env.DB_PASSWORD,
+    allowPublicKeyRetrieval,
     charset: 'utf8mb4'
   });
   try {
