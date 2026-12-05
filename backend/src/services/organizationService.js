@@ -4,6 +4,7 @@ import { ORG_ROLES, VALID_ORG_ROLES } from '../config/plans.js';
 import { hashToken } from '../utils/cookies.js';
 import { AppError } from '../utils/apiResponse.js';
 import defaultEntitlementService from './entitlementService.js';
+import defaultEmailService from './emailService.js';
 
 function assertOrgAdminRole(orgRole) {
   if (orgRole !== ORG_ROLES.ORG_OWNER && orgRole !== ORG_ROLES.ORG_ADMIN) {
@@ -16,7 +17,8 @@ function assertOrgAdminRole(orgRole) {
 
 export function createOrganizationService(
   db = defaultPool,
-  entitlementService = defaultEntitlementService
+  entitlementService = defaultEntitlementService,
+  emailService = defaultEmailService
 ) {
   return {
     async listUserOrganizations(userId) {
@@ -156,24 +158,50 @@ export function createOrganizationService(
         .slice(0, 23)
         .replace('T', ' ');
 
+      const normalizedEmail = email.toLowerCase().trim();
       await db.query(
         `INSERT INTO organization_invitations (id, organization_id, email, role, token_hash, status, invited_by, expires_at)
          VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
-        [inviteId, organizationId, email.toLowerCase().trim(), role, tokenHash, actorUser.id, expiresAt]
+        [inviteId, organizationId, normalizedEmail, role, tokenHash, actorUser.id, expiresAt]
       );
+
+      let emailDeliveryStatus = 'manual_delivery_required';
+      if (emailService?.isConfigured?.()) {
+        let orgName = 'ResolveIQ Organization';
+        try {
+          const [orgRows] = await db.query('SELECT name FROM organizations WHERE id = ? LIMIT 1', [
+            organizationId
+          ]);
+          if (orgRows[0]?.name) {
+            orgName = orgRows[0].name;
+          }
+        } catch {
+          // Fallback to generic org name
+        }
+
+        const emailResult = await emailService.sendInvitationEmail({
+          to: normalizedEmail,
+          organizationName: orgName,
+          inviterName: actorUser.full_name || actorUser.email,
+          role,
+          inviteToken: rawToken
+        });
+        if (emailResult?.sent) {
+          emailDeliveryStatus = 'sent';
+        }
+      }
 
       return {
         invitation: {
           id: inviteId,
           organization_id: organizationId,
-          email: email.toLowerCase().trim(),
+          email: normalizedEmail,
           role,
           status: 'pending',
           expires_at: expiresAt
         },
-        // Email delivery is not wired; token is returned once for manual out-of-band handoff
         manualInviteToken: rawToken,
-        emailDeliveryStatus: 'manual_delivery_required'
+        emailDeliveryStatus
       };
     },
 

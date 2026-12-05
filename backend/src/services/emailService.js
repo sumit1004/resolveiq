@@ -24,20 +24,24 @@ function getAppBaseUrl() {
 }
 
 export function createEmailService({
-  apiKey = process.env.RESEND_API_KEY,
+  apiKey,
   from = process.env.EMAIL_FROM || 'ResolveIQ <onboarding@resend.dev>',
   resendClient = null
 } = {}) {
+  function resolveKey() {
+    return apiKey !== undefined ? apiKey : process.env.RESEND_API_KEY;
+  }
+
   function getClient() {
     if (resendClient) return resendClient;
-    const currentKey = apiKey || process.env.RESEND_API_KEY;
+    const currentKey = resolveKey();
     if (!isValidKey(currentKey)) return null;
     return new Resend(currentKey.trim());
   }
 
   function isConfigured() {
     if (resendClient) return true;
-    return isValidKey(apiKey || process.env.RESEND_API_KEY);
+    return isValidKey(resolveKey());
   }
 
   async function sendEmail({ to, subject, html, text }) {
@@ -183,11 +187,55 @@ export function createEmailService({
     return sendEmail({ to, subject, html, text });
   }
 
+  async function sendInvitationEmail({
+    to,
+    organizationName,
+    inviterName,
+    role,
+    inviteToken,
+    acceptUrl
+  }) {
+    const resolvedAcceptUrl = acceptUrl || `${getAppBaseUrl()}/organization`;
+    const safeOrg = escapeHtml(organizationName || 'your organization');
+    const safeInviter = escapeHtml(inviterName || 'An administrator');
+    const safeRole = escapeHtml(role);
+    const safeToken = escapeHtml(inviteToken);
+    const safeUrl = escapeHtml(resolvedAcceptUrl);
+
+    const subject = `[ResolveIQ] You have been invited to ${organizationName || 'an organization'}`;
+    const text = [
+      `Hello,`,
+      '',
+      `${inviterName || 'An administrator'} has invited you to join ${organizationName || 'an organization'} on ResolveIQ as ${role}.`,
+      '',
+      `One-time invitation token: ${inviteToken}`,
+      `Accept your invitation at: ${resolvedAcceptUrl}`,
+      '',
+      '— ResolveIQ Quality Operations'
+    ].join('\n');
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #0f172a; max-width: 600px; margin: 0 auto;">
+        <h2 style="margin-bottom: 8px;">Invitation to ${safeOrg}</h2>
+        <p>${safeInviter} has invited you to join <strong>${safeOrg}</strong> on ResolveIQ with the role <strong>${safeRole}</strong>.</p>
+        <p style="margin: 16px 0; padding: 12px; background: #f1f5f9; border-radius: 6px; font-family: monospace; word-break: break-all;">
+          ${safeToken}
+        </p>
+        <p style="margin: 20px 0;">
+          <a href="${safeUrl}" style="background: #2563eb; color: #ffffff; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600;">Open ResolveIQ Organization</a>
+        </p>
+      </div>
+    `;
+
+    return sendEmail({ to, subject, html, text });
+  }
+
   return {
     isConfigured,
     sendEmail,
     sendPortalConfirmationEmail,
-    sendNotificationEmail
+    sendNotificationEmail,
+    sendInvitationEmail
   };
 }
 

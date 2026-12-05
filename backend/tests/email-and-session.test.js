@@ -77,4 +77,16 @@ test('emailService skips gracefully when RESEND_API_KEY is not configured and se
   assert.equal(sentPayloads.length, 2);
   assert.equal(sentPayloads[1].to, 'qm@example.com');
   assert.match(sentPayloads[1].html, /Investigation Ready/);
+
+  const inviteRes = await configured.sendInvitationEmail({
+    to: 'invitee@example.com',
+    organizationName: 'Precision Auto',
+    inviterName: 'Admin',
+    role: 'quality_manager',
+    inviteToken: 'tok_abc_123'
+  });
+  assert.equal(inviteRes.sent, true);
+  assert.equal(sentPayloads.length, 3);
+  assert.equal(sentPayloads[2].to, 'invitee@example.com');
+  assert.match(sentPayloads[2].html, /tok_abc_123/);
 });

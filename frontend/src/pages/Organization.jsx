@@ -83,10 +83,13 @@ export function Organization() {
       const res = await inviteOrganizationMemberRequest({ email: inviteEmail, role: inviteRole });
       setLastToken(res.data?.manualInviteToken || '');
       setInviteEmail('');
+      const emailSent = res.data?.emailDeliveryStatus === 'sent';
       addToast({
-        title: 'Invitation created',
-        message: 'Email delivery is not configured; share the one-time token manually.',
-        variant: 'info'
+        title: emailSent ? 'Invitation sent' : 'Invitation created',
+        message: emailSent
+          ? 'Invitation email delivered via Resend.'
+          : 'Email delivery is not configured; share the one-time token manually.',
+        variant: emailSent ? 'success' : 'info'
       });
       loadData();
     } catch (err) {
