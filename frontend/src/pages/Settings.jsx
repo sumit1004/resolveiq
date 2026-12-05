@@ -7,6 +7,7 @@ import { Input } from '../components/forms/Input.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useToast } from '../hooks/useToast.js';
 import { changePasswordRequest } from '../services/auth.service.js';
+import { CustomerPortalCard } from '../components/organization/CustomerPortalCard.jsx';
 
 export function Settings() {
   const { user } = useAuth();
@@ -127,6 +128,10 @@ export function Settings() {
             </Button>
           </form>
         </Card>
+      </div>
+
+      <div id="customer-portal" style={{ marginTop: '20px' }}>
+        <CustomerPortalCard />
       </div>
     </PageContainer>
   );

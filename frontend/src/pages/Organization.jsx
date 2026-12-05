@@ -4,6 +4,7 @@ import { Card } from '../components/common/Card.jsx';
 import { Button } from '../components/common/Button.jsx';
 import { Input } from '../components/forms/Input.jsx';
 import { Select } from '../components/forms/Select.jsx';
+import { CustomerPortalCard } from '../components/organization/CustomerPortalCard.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { useToast } from '../hooks/useToast.js';
 import {
@@ -171,6 +172,10 @@ export function Organization() {
             </div>
           )}
         </Card>
+      </div>
+
+      <div style={{ marginBottom: '20px' }}>
+        <CustomerPortalCard organization={org} loading={loading} />
       </div>
 
       <Card title={`Members (${members.length}) & Pending Invitations (${invitations.length})`}>

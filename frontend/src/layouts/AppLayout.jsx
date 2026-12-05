@@ -8,6 +8,7 @@ import {
   CheckSquare,
   ClipboardCheck,
   CreditCard,
+  ExternalLink,
   FileSpreadsheet,
   FolderOpen,
   GitBranch,
@@ -52,6 +53,7 @@ export function AppLayout() {
               { to: '/users', label: 'Users', icon: Users, permission: 'users.view' }
             ]
           : []),
+        { to: '/settings#customer-portal', label: 'Customer Portal', icon: ExternalLink, permission: null },
         { to: '/settings', label: 'Settings', icon: Settings, permission: null }
       ]
     }
